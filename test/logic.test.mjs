@@ -65,6 +65,18 @@ test('every code used in the lists has a description, and ids are unique', () =>
 const labels = list => list.map(a => a.label);
 const find = (query, lesson = 'presolo') => searchActivities(query, lesson);
 
+test('ground topics: V-speeds, vacuum system and carburetor', () => {
+  const lesson = 'presolo';
+  for (const [query, id, acs] of [['V-speeds', 'g-vspeeds', 'PA.IV.A.K2'], ['vacuum system', 'g-vacuum', 'PA.I.G.K1h'], ['carburator', 'g-carburetor', 'PA.I.G.K1c']]) {
+    assert.deepEqual(find(query).matches.map(a => a.id), [id], query);
+    const r = buildResult({ lesson, picked: [id] });
+    assert.deepEqual(r.lines, ['61.105(b)(10)'], query);
+    assert.ok(r.acs.some(a => a.code === acs), query);
+  }
+  assert.deepEqual(find('vspeeds').matches.map(a => a.id), ['g-vspeeds']);
+  assert.deepEqual(find('carb heat').matches.map(a => a.id), ['g-carburetor']);
+});
+
 test('search: engine fire gives the activities that go with it', () => {
   const expected = ['Engine and aircraft systems', 'Decision making, human factors', 'Landings', 'Descents', 'Diversion',
     'Simulated engine failure', 'Emergency descent', 'Equipment malfunctions'];
@@ -89,7 +101,7 @@ test('search: several situations are offered to choose from', () => {
 test('search: by code', () => {
   assert.deepEqual(labels(find('61.87(d)(10)').matches), ['Power-on stall', 'Power-off stall']);
   assert.deepEqual(labels(find('61.87(d)(14, 15)').matches), ['Forward slip', 'Go-arounds']);
-  assert.deepEqual(labels(find('pa.v.a').matches), ['Steep turns']);
+  assert.deepEqual(labels(find('pa.v.a').matches), ['V-speeds', 'Steep turns']);
   assert.deepEqual(find('61.87(d)(10)', 'postsolo').matches, []);
 });
 
