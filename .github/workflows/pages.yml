@@ -26,6 +26,11 @@ jobs:
         with:
           node-version: 24
       - run: npm test
+      - name: Set the version
+        run: |
+          version="${{ github.run_number }} ($(date -u +'%-d %b %Y'))"
+          sed -i "s/VERSION = 'dev'/VERSION = '$version'/" app/version.js app/sw.js
+          test "$(grep -lF "VERSION = '$version'" app/version.js app/sw.js | wc -l)" = 2
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

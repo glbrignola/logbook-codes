@@ -1,6 +1,7 @@
-const CACHE = 'logbook-codes-v1';
+const VERSION = 'dev';
+const CACHE = `logbook-codes-${VERSION}`;
 const FILES = [
-  './', 'index.html', 'style.css', 'app.js', 'logic.js', 'data.js', 'manifest.webmanifest',
+  './', 'index.html', 'style.css', 'app.js', 'logic.js', 'data.js', 'version.js', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
@@ -18,18 +19,13 @@ self.addEventListener('activate', e => {
   })());
 });
 
-// Answer from the cache at once, so a weak signal never blocks the app, and refresh it for the next visit.
+// Each version has its own complete cache, so files of two versions never mix. Answering from the cache means a
+// weak signal never blocks the app. Local development uses the network first, to always show the last edit.
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    const cached = await cache.match(e.request, { ignoreSearch: true });
-    const fresh = fetch(e.request.url, { cache: 'no-cache' }).then(async r => {
-      if (r.ok) await cache.put(e.request, r.clone());
-      return r;
-    });
-    if (!cached) return fresh;
-    e.waitUntil(fresh.catch(() => {}));
-    return cached;
-  })());
+  const { request } = e;
+  if (request.method !== 'GET' || request.cache === 'no-store' || new URL(request.url).origin !== location.origin) return;
+  const saved = async () => (await caches.open(CACHE)).match(request, { ignoreSearch: true });
+  e.respondWith(VERSION === 'dev'
+    ? fetch(request).catch(async () => (await saved()) || Response.error())
+    : saved().then(hit => hit || fetch(request)));
 });

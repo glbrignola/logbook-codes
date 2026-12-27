@@ -1,4 +1,5 @@
 import { FAMILIES, GROUND, CHECKED } from './data.js';
+import { VERSION } from './version.js';
 import { FAMILY_KEYS, buildResult, flightGroups } from './logic.js';
 
 const STORE = 'logbook-codes';
@@ -136,6 +137,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-do]');
   if (!el) return;
   if (el.dataset.do === 'copy') { copy(el); return; }
+  if (el.dataset.do === 'update') { update(el); return; }
   const { do: action, id } = el.dataset;
   const restore = action === 'view' || action === 'reset' ? null : keepPlace(el);
   actions[action](id);
@@ -169,5 +171,46 @@ document.querySelectorAll('input[name=lesson]').forEach(el => el.addEventListene
 }));
 $('search').addEventListener('input', renderLesson);
 
+async function checkVersion() {
+  let status = 'latest version';
+  try {
+    // sw.js lets no-store requests through, so this is the published version and not the saved one.
+    const response = await fetch('version.js', { cache: 'no-store' });
+    const latest = response.ok && (await response.text()).match(/VERSION = '(.+)'/)?.[1];
+    if (!latest) throw new Error('no version found');
+    $('update').hidden = latest === VERSION;
+    $('update').textContent = `Version ${latest} is available. Tap to update`;
+    if (latest !== VERSION) status = 'not the latest version';
+  } catch {
+    status = 'offline, not checked';
+  }
+  $('version').textContent = `Version ${VERSION}, ${status}`;
+}
+
+async function update(button) {
+  button.disabled = true;
+  button.textContent = 'Updating…';
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    await registration?.update();
+    const worker = registration?.installing || registration?.waiting;
+    if (worker) {
+      await new Promise(done => {
+        const check = () => ['activated', 'redundant'].includes(worker.state) && done();
+        worker.addEventListener('statechange', check);
+        check();
+      });
+    }
+    location.reload();
+  } catch {
+    button.disabled = false;
+    button.textContent = 'Update failed. Check the connection and tap again';
+  }
+}
+
 render();
+$('version').textContent = `Version ${VERSION}`;
 navigator.serviceWorker?.register('sw.js');
+checkVersion();
+// An installed app often stays open in the background for days.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });

@@ -15,6 +15,12 @@ The app stores no student data; only the current ticks are kept, on the device i
 - `.github/workflows/pages.yml`: every push to `main` runs the tests and publishes `app/` to GitHub Pages.
   The repository is public: no names, email addresses or student data in files or commits
 
+## Version
+
+Publishing sets the version: the number of the publishing run plus the date, in `app/version.js` and `app/sw.js`.
+Keep both on `'dev'` in the repository. The app compares its own version with the published one and shows an
+Update button when they differ.
+
 ## Decisions
 
 1. First version: Private Pilot, airplane, single-engine land. Instrument and Commercial come later.

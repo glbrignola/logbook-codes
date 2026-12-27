@@ -62,6 +62,13 @@ test('every code used in the lists has a description, and ids are unique', () =>
   }
 });
 
+test('publishing finds the version line in both files', () => {
+  for (const f of ['version.js', 'sw.js']) {
+    const text = readFileSync(new URL(`../app/${f}`, import.meta.url), 'utf8');
+    assert.equal(text.split("VERSION = 'dev'").length, 2, f);
+  }
+});
+
 test('the offline cache holds every app file', () => {
   const sw = readFileSync(new URL('../app/sw.js', import.meta.url), 'utf8');
   for (const f of readdirSync(new URL('../app', import.meta.url), { recursive: true, withFileTypes: true })) {
