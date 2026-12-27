@@ -137,11 +137,31 @@ document.addEventListener('click', e => {
   if (!el) return;
   if (el.dataset.do === 'copy') { copy(el); return; }
   const { do: action, id } = el.dataset;
+  const restore = action === 'view' || action === 'reset' ? null : keepPlace(el);
   actions[action](id);
   render();
-  // Rendering replaces the element, so keyboard and screen reader users would lose their place.
-  document.querySelector(`[data-do="${action}"][data-id="${id}"]`)?.focus({ preventScroll: true });
+  restore?.();
 });
+
+const sameControl = el => `${el.tagName.toLowerCase()}[data-do="${el.dataset.do}"][data-id="${el.dataset.id}"]`;
+
+// Rendering replaces every control, and browsers differ in where they leave the page afterwards. Remember where the
+// tapped control and its neighbours were, and put the nearest one that still exists back in the same spot.
+function keepPlace(el) {
+  const top = el.getBoundingClientRect().top;
+  const places = [...document.querySelectorAll('main:not([hidden]) [data-id]')]
+    .map(e => ({ selector: sameControl(e), top: e.getBoundingClientRect().top }))
+    .sort((a, b) => Math.abs(a.top - top) - Math.abs(b.top - top));
+  return () => {
+    for (const place of places) {
+      const now = document.querySelector(place.selector);
+      if (!now) continue;
+      now.focus({ preventScroll: true });
+      scrollBy({ top: now.getBoundingClientRect().top - place.top, behavior: 'instant' });
+      return;
+    }
+  };
+}
 
 document.querySelectorAll('input[name=lesson]').forEach(el => el.addEventListener('change', () => {
   state.lesson = el.value;

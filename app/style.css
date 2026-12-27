@@ -10,6 +10,7 @@
   }
 }
 * { box-sizing: border-box; }
+html { overflow-anchor: none; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.45 system-ui, sans-serif; }
 button, input { font: inherit; color: inherit; }
