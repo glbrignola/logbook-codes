@@ -111,6 +111,31 @@ test('search: by meaning of a code', () => {
   assert.ok(labels(r.other).includes('Takeoffs'));
 });
 
+test('search: misspelled words are corrected', () => {
+  for (const [typed, id] of [['carburator', 'g-carburetor'], ['karburetor', 'g-carburetor'], ['carberator', 'g-carburetor'], ['carburettor', 'g-carburetor'],
+    ['carbera', 'g-carburetor'], ['vaccum', 'g-vacuum'], ['vacum system', 'g-vacuum'], ['magnitos', 'g-magnetos'], ['propellor', 'g-propeller'],
+    ['wether', 'g-weather'], ['steap turns', 'f-steep'], ['navigaton', 'f-vor'], ['crosswnid landing', 'f-xw-landing']]) {
+    const r = find(typed);
+    assert.ok(r.corrected, typed);
+    assert.ok([...r.matches, ...r.related].some(a => a.id === id), `${typed} -> ${r.corrected}`);
+  }
+  const fire = find('engin fier');
+  assert.equal(fire.corrected, 'engin fire');
+  assert.equal(fire.related.length, 8);
+});
+
+test('search: correct words are never changed, and nonsense is not guessed', () => {
+  for (const query of ['carburetor', 'stall', 'engine fire', 'vor']) assert.equal(find(query).corrected, undefined, query);
+  for (const query of ['xyzzy', 'pizza', 'abc', '<img src=x>']) assert.equal(find(query).corrected, undefined, query);
+});
+
+test('ground topics: the ten aircraft topics', () => {
+  for (const id of ['magnetos', 'fuel', 'oil', 'electrical', 'pitot', 'propeller', 'flaps', 'controls', 'gear']) {
+    assert.deepEqual(buildResult({ lesson: 'presolo', picked: [`g-${id}`] }).lines, ['61.105(b)(10)'], id);
+  }
+  assert.deepEqual(buildResult({ lesson: 'presolo', picked: ['g-compass'] }).lines, ['61.105(b)(4)']);
+});
+
 test('search: no unrelated activities or situations', () => {
   assert.deepEqual(labels(find('stall').other), ['Slow flight']);
   assert.deepEqual(find('landing').situations, []);

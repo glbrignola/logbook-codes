@@ -34,6 +34,7 @@ Update button when they differ.
 8. The logbook is on paper: codes are large, one regulation section per line.
 
 9. Search finds activities by name, by situation (`SITUATIONS` in `data.js`, e.g. engine fire), and by code or meaning.
+   Without a result it corrects misspelled words and says so.
    It never ticks anything.
 
 ## Sources

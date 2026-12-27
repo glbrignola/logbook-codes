@@ -34,7 +34,10 @@ function renderLesson() {
   document.querySelector(`input[name=lesson][value=${state.lesson}]`).checked = true;
   const query = $('search').value.trim();
   $('choices').innerHTML = query ? searchResults(query) : [
-    ...(state.lesson === 'solo' ? [] : [{ group: 'Discussed on the ground', items: GROUND }]),
+    ...(state.lesson === 'solo' ? [] : [
+      { group: 'Discussed on the ground: the aircraft', items: GROUND.filter(a => a.aircraft) },
+      { group: 'Discussed on the ground: rules, weather and planning', items: GROUND.filter(a => !a.aircraft) },
+    ]),
     ...flightGroups(state.lesson),
   ].map(g => chipSection(g.group, g.items)).join('');
 }
@@ -51,7 +54,8 @@ function searchResults(query) {
   const html = chipSection('Matches', r.matches) + choose
     + (r.related.length ? chipSection(`Related to: ${r.situations[0].title}`, r.related, '<p class="note">Tick only what was really done.</p>') : '')
     + chipSection('Other matches', r.other, '<p class="note">Found in the meaning of the codes.</p>');
-  if (html) return html;
+  // Only the corrected text is shown: it is built from known words, never from raw input.
+  if (html) return (r.corrected ? `<p class="note">No exact result. Showing: <b>${r.corrected}</b></p>` : '') + html;
   return `<p class="note">Nothing found. ${state.lesson === 'solo' ? 'With Solo flight, only the solo activities are searched.' : 'Try another word.'}</p>`;
 }
 

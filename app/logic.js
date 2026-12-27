@@ -87,8 +87,62 @@ const SMALL_WORDS = ['a', 'an', 'and', 'at', 'in', 'of', 'on', 'or', 'the', 'to'
 const split = text => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
 // Finds activities by name, by situation, and by code or meaning. Every activity appears once.
+// Without any result it tries again with misspelled words corrected.
 export function searchActivities(query, lesson) {
-  const all = [...(lesson === 'solo' ? [] : GROUND), ...flightGroups(lesson).flatMap(g => g.items)];
+  const result = search(query, lesson);
+  if (Object.values(result).some(list => list.length)) return result;
+  const corrected = correct(query, lesson);
+  return corrected ? { ...search(corrected, lesson), corrected } : result;
+}
+
+function correct(query, lesson) {
+  const activities = searchable(lesson);
+  const known = [...new Set([
+    ...activities.map(a => `${a.label} ${a.words || ''}`),
+    ...situationsFor(activities).map(s => `${s.title} ${s.words}`),
+    ...activities.flatMap(a => meanings(a, lesson).map(m => m.text)),
+  ].flatMap(split))];
+  let changed = false;
+  const words = split(query).map(word => {
+    if (SMALL_WORDS.includes(word) || known.some(k => k.includes(word))) return word;
+    const best = closest(word, known);
+    if (best) changed = true;
+    return best;
+  });
+  return changed && words.every(Boolean) ? words.join(' ') : null;
+}
+
+function closest(word, known) {
+  const allowed = word.length < 4 ? 0 : word.length < 7 ? 1 : 2;
+  let best = null;
+  let bestDistance = allowed + 1;
+  for (const k of known.filter(w => w.length > 3)) {
+    // The start of a word counts too, so correcting already works while typing.
+    const start = word.length > 4 ? distance(word, k.slice(0, word.length)) + 0.5 : Infinity;
+    const d = Math.min(distance(word, k), start);
+    if (d < bestDistance) [best, bestDistance] = [k, d];
+  }
+  return best;
+}
+
+// Number of typing mistakes between two words: a wrong, missing, extra or swapped letter counts as one.
+function distance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+
+const searchable = lesson => [...(lesson === 'solo' ? [] : GROUND), ...flightGroups(lesson).flatMap(g => g.items)];
+const situationsFor = activities => SITUATIONS.filter(s => activities.some(a => s.activities.includes(a.id)));
+
+function search(query, lesson) {
+  const all = searchable(lesson);
   const found = new Set();
   const take = test => all.filter(a => !found.has(a) && test(a)).map(a => (found.add(a), a));
 
@@ -105,9 +159,13 @@ export function searchActivities(query, lesson) {
   if (!words.length) return { matches: [], situations: [], related: [], other: [] };
   const startsAll = text => { const t = split(text); return words.every(w => t.some(x => x.startsWith(w))); };
 
-  const matches = take(a => words.every(w => `${a.label} ${a.words || ''}`.toLowerCase().includes(w)));
+  // Next to other words, a single letter only counts as a whole word, as in V-speeds.
+  const matches = take(a => {
+    const text = `${a.label} ${a.words || ''}`.toLowerCase();
+    return words.every(w => (w.length === 1 && words.length > 1 ? split(text).includes(w) : text.includes(w)));
+  });
 
-  const available = SITUATIONS.filter(s => all.some(a => s.activities.includes(a.id)));
+  const available = situationsFor(all);
   const exact = available.filter(s => split(s.title).join(' ') === typed.join(' '));
   const situations = exact.length ? exact : available.filter(s => startsAll(`${s.title} ${s.words}`));
   const related = situations.length === 1 ? take(a => situations[0].activities.includes(a.id)) : [];
