@@ -222,3 +222,24 @@ export const SOLO = [
     { id: 's-other', label: 'Other solo practice', experience: ['(a)(5)'], acs: [] },
   ] },
 ];
+
+// Situations an instructor may search for, with the activities that go with them. They only help to find
+// activities and never tick anything. All are a draft until an instructor has reviewed them.
+export const SITUATIONS = [
+  { id: 'engine-fire', title: 'Engine fire', words: 'smoke burning flames', activities: ['g-systems', 'g-adm', 'f-landing', 'f-descent', 'f-diversion', 'f-engine-out', 'f-emerg-descent', 'f-malfunction'] },
+  { id: 'engine-failure', title: 'Engine failure', words: 'power loss rough running quit out', activities: ['g-systems', 'g-adm', 'f-landing', 'f-slip', 'f-engine-out', 'f-malfunction'] },
+  { id: 'electrical-failure', title: 'Electrical failure', words: 'alternator battery', activities: ['g-systems', 'g-radio', 'g-adm', 'f-diversion', 'f-tower', 'f-malfunction'] },
+  { id: 'radio-failure', title: 'Radio failure', words: 'lost communication light signals nordo', activities: ['g-radio', 'g-airspace', 'f-pattern', 'f-tower', 'f-malfunction'] },
+  { id: 'lost', title: 'Lost', words: 'position unknown', activities: ['g-charts', 'g-radio', 'g-adm', 'f-vor', 'f-gps', 'f-pilotage', 'f-diversion', 'f-lost'] },
+  { id: 'bad-weather', title: 'Bad weather', words: 'storm thunderstorm rain low visibility ceiling', activities: ['g-weather', 'g-planning', 'g-adm', 'f-diversion', 'f-hood'] },
+  { id: 'clouds', title: 'Flight into clouds', words: 'imc instrument conditions disorientation', activities: ['g-weather', 'g-radio', 'g-adm', 'f-diversion', 'f-hood', 'f-unusual'] },
+  { id: 'wind', title: 'Strong or gusty wind', words: 'gusts windshear turbulence', activities: ['g-weather', 'g-adm', 'f-xw-takeoff', 'f-xw-landing', 'f-goaround', 'f-groundref'] },
+  { id: 'bird-strike', title: 'Bird strike', words: 'birds', activities: ['g-ntsb', 'g-collision', 'g-adm', 'f-landing', 'f-diversion', 'f-engine-out', 'f-malfunction'] },
+  { id: 'low-fuel', title: 'Low fuel', words: 'exhaustion starvation', activities: ['g-systems', 'g-planning', 'g-adm', 'f-landing', 'f-diversion', 'f-engine-out'] },
+  { id: 'unstable-approach', title: 'Unstable approach', words: 'too high fast bounce bounced', activities: ['g-aero', 'g-adm', 'f-landing', 'f-slip', 'f-goaround', 'f-stall-off', 'f-pattern'] },
+  { id: 'short-runway', title: 'Short runway', words: 'obstacle', activities: ['g-performance', 'g-wb', 'g-planning', 'f-short-to', 'f-short-ldg', 'f-goaround'] },
+  { id: 'hot-high', title: 'Hot day or high airport', words: 'heat elevation', activities: ['g-performance', 'g-wb', 'g-planning', 'f-takeoff', 'f-short-to', 'f-climb'] },
+  { id: 'near-miss', title: 'Near miss or wake turbulence', words: 'collision traffic', activities: ['g-ntsb', 'g-collision', 'g-radio', 'f-goaround', 'f-pattern'] },
+  { id: 'first-solo', title: 'First solo preparation', words: 'before pre-solo', activities: ['g-airspace', 'g-radio', 'g-regs', 'f-takeoff', 'f-landing', 'f-goaround', 'f-stall-on', 'f-stall-off', 'f-slow', 'f-pattern', 'f-engine-out'] },
+  { id: 'solo-xc', title: 'Solo cross-country preparation', words: 'before trip', activities: ['g-weather', 'g-airspace', 'g-charts', 'g-planning', 'f-vor', 'f-pilotage', 'f-diversion', 'f-lost', 'f-xc'] },
+];

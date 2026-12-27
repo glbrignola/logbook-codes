@@ -1,4 +1,4 @@
-import { FAMILIES, GROUND, FLIGHT, SOLO, ACS } from './data.js';
+import { FAMILIES, GROUND, FLIGHT, SOLO, ACS, SITUATIONS } from './data.js';
 
 export const FAMILY_KEYS = Object.keys(FAMILIES);
 
@@ -81,4 +81,49 @@ function byAcs(a, b) {
   const [, areaA, ...restA] = a.split('.');
   const [, areaB, ...restB] = b.split('.');
   return ROMAN.indexOf(areaA) - ROMAN.indexOf(areaB) || restA.join('.').localeCompare(restB.join('.'));
+}
+
+const SMALL_WORDS = ['a', 'an', 'and', 'at', 'in', 'of', 'on', 'or', 'the', 'to', 'with'];
+const split = text => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+// Finds activities by name, by situation, and by code or meaning. Every activity appears once.
+export function searchActivities(query, lesson) {
+  const all = [...(lesson === 'solo' ? [] : GROUND), ...flightGroups(lesson).flatMap(g => g.items)];
+  const found = new Set();
+  const take = test => all.filter(a => !found.has(a) && test(a)).map(a => (found.add(a), a));
+
+  const typedCode = query.toLowerCase().replace(/\s/g, '');
+  if (/^(61|pa\.)/.test(typedCode)) {
+    const wanted = expandCode(typedCode);
+    return { matches: take(a => meanings(a, lesson).some(m => wanted.some(w => m.code.startsWith(w)))), situations: [], related: [], other: [] };
+  }
+
+  const typed = split(query);
+  const useful = typed.filter(w => !SMALL_WORDS.includes(w));
+  // "stalls" also has to find "stall".
+  const words = (useful.length ? useful : typed).map(w => (w.length > 3 ? w.replace(/([^s])s$/, '$1') : w));
+  if (!words.length) return { matches: [], situations: [], related: [], other: [] };
+  const startsAll = text => { const t = split(text); return words.every(w => t.some(x => x.startsWith(w))); };
+
+  const matches = take(a => words.every(w => `${a.label} ${a.words || ''}`.toLowerCase().includes(w)));
+
+  const available = SITUATIONS.filter(s => all.some(a => s.activities.includes(a.id)));
+  const exact = available.filter(s => split(s.title).join(' ') === typed.join(' '));
+  const situations = exact.length ? exact : available.filter(s => startsAll(`${s.title} ${s.words}`));
+  const related = situations.length === 1 ? take(a => situations[0].activities.includes(a.id)) : [];
+
+  const other = take(a => meanings(a, lesson).some(m => startsAll(m.text)));
+  return { matches, situations, related, other };
+}
+
+function meanings(a, lesson) {
+  const part61 = FAMILY_KEYS.filter(f => f !== 'presolo' || lesson === 'presolo')
+    .flatMap(family => (a[family] || []).map(item => describe({ family, item: String(item) })));
+  return [...part61, ...a.acs.map(code => ({ code, text: ACS[code] }))].map(m => ({ code: m.code.toLowerCase(), text: m.text }));
+}
+
+// 61.87(d)(3,6) stands for 61.87(d)(3) and 61.87(d)(6).
+function expandCode(code) {
+  const list = code.match(/^(.*\()([^()]+,[^()]*)\)?$/);
+  return list ? list[2].split(',').filter(Boolean).map(item => `${list[1]}${item})`) : [code];
 }

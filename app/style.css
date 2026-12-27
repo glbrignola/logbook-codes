@@ -46,6 +46,7 @@ section { margin-bottom: 20px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { min-height: 46px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 23px; background: var(--card); text-align: left; }
 .chip[aria-pressed=true] { background: var(--brand); border-color: var(--accent); color: var(--on-brand); }
+.situation { border-style: dashed; border-color: var(--accent); }
 .chip[aria-pressed=true]::before { content: "✓ "; }
 
 .family { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }

@@ -1,6 +1,6 @@
-import { FAMILIES, GROUND, CHECKED } from './data.js';
+import { FAMILIES, GROUND, SITUATIONS, CHECKED } from './data.js';
 import { VERSION } from './version.js';
-import { FAMILY_KEYS, buildResult, flightGroups } from './logic.js';
+import { FAMILY_KEYS, buildResult, flightGroups, searchActivities } from './logic.js';
 
 const STORE = 'logbook-codes';
 const EMPTY = { lesson: 'presolo', picked: [], confirmed: [], removed: [], added: [] };
@@ -32,19 +32,27 @@ function render() {
 
 function renderLesson() {
   document.querySelector(`input[name=lesson][value=${state.lesson}]`).checked = true;
-  const query = $('search').value.trim().toLowerCase();
-  const groups = [
+  const query = $('search').value.trim();
+  $('choices').innerHTML = query ? searchResults(query) : [
     ...(state.lesson === 'solo' ? [] : [{ group: 'Discussed on the ground', items: GROUND }]),
     ...flightGroups(state.lesson),
-  ];
-  const html = groups.map(g => {
-    const items = g.items.filter(a => `${a.label} ${a.words || ''} ${g.group}`.toLowerCase().includes(query));
-    if (!items.length) return '';
-    return `<section><h2>${g.group}</h2><div class="chips">${items.map(a => `
-      <button type="button" class="chip" data-do="pick" data-id="${a.id}" aria-pressed="${state.picked.includes(a.id)}">${a.label}</button>`).join('')}
-    </div></section>`;
-  }).join('');
-  $('choices').innerHTML = html || '<p class="note">Nothing found. Try another word.</p>';
+  ].map(g => chipSection(g.group, g.items)).join('');
+}
+
+const chipSection = (title, items, note = '') => (items.length ? `<section><h2>${title}</h2>${note}<div class="chips">${items.map(a => `
+  <button type="button" class="chip" data-do="pick" data-id="${a.id}" aria-pressed="${state.picked.includes(a.id)}">${a.label}</button>`).join('')}
+  </div></section>` : '');
+
+function searchResults(query) {
+  const r = searchActivities(query, state.lesson);
+  const choose = r.situations.length > 1 ? `<section><h2>Situations</h2><p class="note">Tap one to see what goes with it.</p>
+    <div class="chips">${r.situations.map(s => `
+    <button type="button" class="chip situation" data-do="situation" data-id="${s.id}">${s.title}</button>`).join('')}</div></section>` : '';
+  const html = chipSection('Matches', r.matches) + choose
+    + (r.related.length ? chipSection(`Related to: ${r.situations[0].title}`, r.related, '<p class="note">Tick only what was really done.</p>') : '')
+    + chipSection('Other matches', r.other, '<p class="note">Found in the meaning of the codes.</p>');
+  if (html) return html;
+  return `<p class="note">Nothing found. ${state.lesson === 'solo' ? 'With Solo flight, only the solo activities are searched.' : 'Try another word.'}</p>`;
 }
 
 function renderCodes(r) {
@@ -124,6 +132,7 @@ const actions = {
   confirm: id => toggle('confirmed', id),
   keep: id => toggle('removed', id),
   suggest: id => toggle('added', id),
+  situation: id => { $('search').value = SITUATIONS.find(s => s.id === id).title; },
   view: id => { view = id; scrollTo(0, 0); },
   reset: () => {
     state = { ...EMPTY, lesson: state.lesson };

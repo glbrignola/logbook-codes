@@ -33,6 +33,9 @@ Update button when they differ.
 7. ACS codes are shown separately from the logbook line, with their own Copy button.
 8. The logbook is on paper: codes are large, one regulation section per line.
 
+9. Search finds activities by name, by situation (`SITUATIONS` in `data.js`, e.g. engine fire), and by code or meaning.
+   It never ticks anything.
+
 ## Sources
 
 - Part 61: eCFR (public API: `https://www.ecfr.gov/api/versioner/v1/full/<date>/title-14.xml?part=61&section=61.87`),
@@ -45,6 +48,7 @@ Never add a code from memory: check it against the source and update `CHECKED` i
 ## To confirm with the instructor
 
 - All activities without `confirmed: true` in `data.js` are a draft
+- All situations in `data.js` are a draft
 - After solo, the 61.87(d) codes are dropped
 - A specific experience code, such as 61.109(a)(2) for night, replaces the general 61.109(a)
 - 61.93(e), training for solo cross-country flights, is not in the app yet

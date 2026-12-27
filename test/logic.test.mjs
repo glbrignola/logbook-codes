@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { buildResult } from '../app/logic.js';
-import { FAMILIES, GROUND, FLIGHT, SOLO, ACS } from '../app/data.js';
+import { buildResult, searchActivities } from '../app/logic.js';
+import { FAMILIES, GROUND, FLIGHT, SOLO, ACS, SITUATIONS } from '../app/data.js';
 
 const line = input => buildResult(input).lines.join(', ');
 const codes = list => list.map(c => c.code);
@@ -59,6 +59,71 @@ test('every code used in the lists has a description, and ids are unique', () =>
       }
     }
     for (const code of a.acs) assert.ok(ACS[code], `${a.id} ${code}`);
+  }
+});
+
+const labels = list => list.map(a => a.label);
+const find = (query, lesson = 'presolo') => searchActivities(query, lesson);
+
+test('search: engine fire gives the activities that go with it', () => {
+  const expected = ['Engine and aircraft systems', 'Decision making, human factors', 'Landings', 'Descents', 'Diversion',
+    'Simulated engine failure', 'Emergency descent', 'Equipment malfunctions'];
+  for (const query of ['engine fire', 'Engine Fires', 'fire engine', 'fire', 'smoke']) {
+    const r = find(query);
+    assert.deepEqual(labels([...r.matches, ...r.related]).sort(), [...expected].sort(), query);
+    assert.deepEqual(r.other, [], query);
+  }
+});
+
+test('search: word order, plurals and capitals do not matter', () => {
+  for (const query of ['stall power on', 'Power-On Stalls', 'power-on stall']) assert.ok(labels(find(query).matches).includes('Power-on stall'), query);
+});
+
+test('search: several situations are offered to choose from', () => {
+  const r = find('engine');
+  assert.deepEqual(labels(r.matches), ['Engine and aircraft systems', 'Simulated engine failure']);
+  assert.deepEqual(r.situations.map(s => s.id), ['engine-fire', 'engine-failure']);
+  assert.deepEqual(r.related, []);
+});
+
+test('search: by code', () => {
+  assert.deepEqual(labels(find('61.87(d)(10)').matches), ['Power-on stall', 'Power-off stall']);
+  assert.deepEqual(labels(find('61.87(d)(14, 15)').matches), ['Forward slip', 'Go-arounds']);
+  assert.deepEqual(labels(find('pa.v.a').matches), ['Steep turns']);
+  assert.deepEqual(find('61.87(d)(10)', 'postsolo').matches, []);
+});
+
+test('search: by meaning of a code', () => {
+  const r = find('density altitude');
+  assert.deepEqual(labels(r.matches), ['Performance, density altitude']);
+  assert.ok(labels(r.other).includes('Takeoffs'));
+});
+
+test('search: no unrelated activities or situations', () => {
+  assert.deepEqual(labels(find('stall').other), ['Slow flight']);
+  assert.deepEqual(find('landing').situations, []);
+  assert.ok(labels(find('emergency').other).includes('Equipment malfunctions'));
+});
+
+test('search: solo searches only solo activities, and nonsense finds nothing', () => {
+  assert.deepEqual(labels(find('tower', 'solo').matches), ['3 takeoffs and landings, towered airport']);
+  for (const r of [find('engine fire', 'solo'), find('xyzzy'), find('?!')]) {
+    assert.equal(r.matches.length + r.related.length + r.other.length + r.situations.length, 0);
+  }
+});
+
+test('search: every activity appears at most once', () => {
+  for (const query of ['landing', 'emergency', 'night', 'lost', 'wind', 'radio', 'weather', 'solo', 'turns']) {
+    const r = find(query);
+    const ids = [...r.matches, ...r.related, ...r.other].map(a => a.id);
+    assert.equal(new Set(ids).size, ids.length, query);
+  }
+});
+
+test('every situation refers to existing activities and is found by its title', () => {
+  for (const s of SITUATIONS) {
+    for (const id of s.activities) assert.ok(all.some(a => a.id === id), `${s.id} ${id}`);
+    assert.deepEqual(find(s.title).situations.map(x => x.id), [s.id]);
   }
 });
 
