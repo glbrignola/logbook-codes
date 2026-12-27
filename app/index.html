@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Logbook Codes</title>
+  <meta name="description" content="Part 61 logbook codes for flight instructors">
+  <meta name="theme-color" content="#12355b">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Logbook Codes</h1>
+      <p>Private Pilot, airplane, single-engine land</p>
+    </div>
+    <button type="button" class="plain" data-do="reset">New lesson</button>
+  </header>
+
+  <main id="lesson-view">
+    <fieldset class="types">
+      <legend>Lesson</legend>
+      <label><input type="radio" name="lesson" value="presolo"><span>With instructor<b>Pre-solo</b></span></label>
+      <label><input type="radio" name="lesson" value="postsolo"><span>With instructor<b>Post-solo</b></span></label>
+      <label><input type="radio" name="lesson" value="solo"><span>Student alone<b>Solo flight</b></span></label>
+    </fieldset>
+    <input id="search" type="search" placeholder="Search, e.g. stall or VOR" aria-label="Search activities" autocomplete="off">
+    <div id="choices"></div>
+  </main>
+
+  <main id="codes-view" hidden></main>
+
+  <footer id="bar"></footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

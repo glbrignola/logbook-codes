@@ -1,0 +1,44 @@
+# Logbook Codes
+
+Phone app (PWA) for a flight instructor: tick what was done in a lesson, get the 14 CFR Part 61 codes to
+write in the student's logbook. Plain HTML, CSS and JavaScript: no framework, build step, server or login.
+The app stores no student data; only the current ticks are kept, on the device itself.
+
+## Files
+
+- `app/data.js`: the codes, their descriptions, and which activity gives which codes
+- `app/logic.js`: builds the logbook line; no screen code
+- `app/app.js`, `index.html`, `style.css`: the screens
+- `app/sw.js`: makes the app work offline. Add every new app file to its list (a test checks this)
+- `test/`: `npm test`. The instructor's real entries are test cases and must always match exactly
+- `npm start`: runs the app on http://localhost:4173
+- `.github/workflows/pages.yml`: every push to `main` runs the tests and publishes `app/` to GitHub Pages.
+  The repository is public: no names, email addresses or student data in files or commits
+
+## Decisions
+
+1. First version: Private Pilot, airplane, single-engine land. Instrument and Commercial come later.
+2. Lesson type is one choice: with instructor pre-solo, with instructor post-solo, or solo.
+3. Knowledge codes (61.105) that go with a flight activity are already ticked; the instructor removes what
+   was not discussed.
+4. Extra codes are suggested below, not ticked; one tap adds them.
+5. A code with legal conditions is only given when the instructor confirms each condition.
+6. Every logbook code shows its meaning next to it, so it can be checked.
+7. ACS codes are shown separately from the logbook line, with their own Copy button.
+8. The logbook is on paper: codes are large, one regulation section per line.
+
+## Sources
+
+- Part 61: eCFR (public API: `https://www.ecfr.gov/api/versioner/v1/full/<date>/title-14.xml?part=61&section=61.87`),
+  version of 2026-12-22
+- ACS: FAA-S-ACS-6C, November 2023, read from the Gleim reprint because faa.gov blocks automated reading.
+  That reprint has some numbering errors in the risk items, so check new `R` codes against the FAA PDF
+
+Never add a code from memory: check it against the source and update `CHECKED` in `data.js`.
+
+## To confirm with the instructor
+
+- All activities without `confirmed: true` in `data.js` are a draft
+- After solo, the 61.87(d) codes are dropped
+- A specific experience code, such as 61.109(a)(2) for night, replaces the general 61.109(a)
+- 61.93(e), training for solo cross-country flights, is not in the app yet

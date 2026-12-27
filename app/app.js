@@ -1,0 +1,153 @@
+import { FAMILIES, GROUND, CHECKED } from './data.js';
+import { FAMILY_KEYS, buildResult, flightGroups } from './logic.js';
+
+const STORE = 'logbook-codes';
+const EMPTY = { lesson: 'presolo', picked: [], confirmed: [], removed: [], added: [] };
+const $ = id => document.getElementById(id);
+
+let state = load();
+let view = 'lesson';
+
+function load() {
+  try {
+    return { ...EMPTY, ...JSON.parse(localStorage.getItem(STORE)) };
+  } catch {
+    return { ...EMPTY };
+  }
+}
+
+function toggle(list, value) {
+  state[list] = state[list].includes(value) ? state[list].filter(v => v !== value) : [...state[list], value];
+}
+
+function render() {
+  try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* private browsing: works without saving */ }
+  const result = buildResult(state);
+  $('lesson-view').hidden = view !== 'lesson';
+  $('codes-view').hidden = view !== 'codes';
+  if (view === 'lesson') renderLesson(); else renderCodes(result);
+  renderBar(result);
+}
+
+function renderLesson() {
+  document.querySelector(`input[name=lesson][value=${state.lesson}]`).checked = true;
+  const query = $('search').value.trim().toLowerCase();
+  const groups = [
+    ...(state.lesson === 'solo' ? [] : [{ group: 'Discussed on the ground', items: GROUND }]),
+    ...flightGroups(state.lesson),
+  ];
+  const html = groups.map(g => {
+    const items = g.items.filter(a => `${a.label} ${a.words || ''} ${g.group}`.toLowerCase().includes(query));
+    if (!items.length) return '';
+    return `<section><h2>${g.group}</h2><div class="chips">${items.map(a => `
+      <button type="button" class="chip" data-do="pick" data-id="${a.id}" aria-pressed="${state.picked.includes(a.id)}">${a.label}</button>`).join('')}
+    </div></section>`;
+  }).join('');
+  $('choices').innerHTML = html || '<p class="note">Nothing found. Try another word.</p>';
+}
+
+function renderCodes(r) {
+  const conditions = r.conditions.map(({ activity, open }) => `
+    <section class="card ${open ? 'attention' : ''}">
+      <h2>${activity.label}</h2>
+      <p class="note">${open ? 'Confirm each condition to use the specific code.' : 'All conditions confirmed.'}</p>
+      ${activity.conditions.map((text, i) => check('confirm', `${activity.id}:${i}`, state.confirmed.includes(`${activity.id}:${i}`), text)).join('')}
+    </section>`).join('');
+
+  const families = FAMILY_KEYS.map(key => {
+    const codes = r.codes.filter(c => c.family === key);
+    if (!codes.length) return '';
+    return `<div class="family">
+      <h3><b>${FAMILIES[key].prefix}</b> ${FAMILIES[key].title}</h3>
+      ${codes.map(c => check(c.added ? 'suggest' : 'keep', c.key, c.on,
+        `<b>${key === 'experience' ? c.item : `(${c.item})`}</b> ${c.text}${c.from.length ? `<small>${c.from.join(', ')}</small>` : ''}`)).join('')}
+    </div>`;
+  }).join('');
+
+  const suggestions = r.suggestions.length ? `
+    <section class="card">
+      <h2>Also covered?</h2>
+      <p class="note">Add only what was really done.</p>
+      ${r.suggestions.map(c => `<button type="button" class="suggestion" data-do="suggest" data-id="${c.key}">
+        <span><b>${c.code}</b> ${c.text}<small>${c.from.join(', ')}</small></span><i aria-hidden="true">Add</i></button>`).join('')}
+    </section>` : '';
+
+  const acs = r.acs.length ? `
+    <section class="card">
+      <div class="head"><h2>ACS reference</h2><button type="button" class="plain" data-do="copy" data-text="${r.acs.map(a => a.code).join(', ')}">Copy</button></div>
+      <p class="note">Test standards. Not part of the logbook line.</p>
+      <dl>${r.acs.map(a => `<div><dt>${a.code}</dt><dd>${a.text}</dd></div>`).join('')}</dl>
+    </section>` : '';
+
+  const drafts = r.drafts.length ? `<p class="note draft"><b>Not reviewed by an instructor yet:</b> ${r.drafts.join(', ')}.</p>` : '';
+
+  $('codes-view').innerHTML = `${conditions}
+    <section class="card">
+      <div class="head"><h2>Logbook</h2><button type="button" class="plain" data-do="copy" data-text="${r.lines.join(', ')}">Copy</button></div>
+      <p class="code">${r.lines.join(',<br>') || '<span class="none">Nothing selected</span>'}</p>
+    </section>
+    <section class="card check-codes">
+      <h2>Check the codes</h2>
+      <p class="note">Untick what was not covered.</p>
+      ${families}
+    </section>
+    ${suggestions}${acs}${drafts}
+    <p class="note">Part 61 checked ${CHECKED.part61}. ACS: ${CHECKED.acs}. The instructor is responsible for the logbook entry.</p>`;
+}
+
+const check = (action, id, on, text) =>
+  `<label class="check"><input type="checkbox" data-do="${action}" data-id="${id}" ${on ? 'checked' : ''}><span>${text}</span></label>`;
+
+function renderBar(r) {
+  if (view === 'codes') {
+    $('bar').innerHTML = '<button type="button" class="primary" data-do="view" data-id="lesson">Back to lesson</button>';
+    return;
+  }
+  const empty = !r.codes.length;
+  $('bar').innerHTML = `<p class="preview">${empty ? 'Tick what was done in the lesson.' : r.lines.join(', ')}</p>
+    <button type="button" class="primary" data-do="view" data-id="codes" ${empty ? 'disabled' : ''}>Show codes</button>`;
+}
+
+async function copy(button) {
+  try {
+    await navigator.clipboard.writeText(button.dataset.text);
+    button.textContent = 'Copied';
+  } catch {
+    button.textContent = 'Copy failed';
+  }
+  setTimeout(() => { button.textContent = 'Copy'; }, 1500);
+}
+
+const actions = {
+  pick: id => toggle('picked', id),
+  confirm: id => toggle('confirmed', id),
+  keep: id => toggle('removed', id),
+  suggest: id => toggle('added', id),
+  view: id => { view = id; scrollTo(0, 0); },
+  reset: () => {
+    state = { ...EMPTY, lesson: state.lesson };
+    view = 'lesson';
+    $('search').value = '';
+    scrollTo(0, 0);
+  },
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-do]');
+  if (!el) return;
+  if (el.dataset.do === 'copy') { copy(el); return; }
+  const { do: action, id } = el.dataset;
+  actions[action](id);
+  render();
+  // Rendering replaces the element, so keyboard and screen reader users would lose their place.
+  document.querySelector(`[data-do="${action}"][data-id="${id}"]`)?.focus({ preventScroll: true });
+});
+
+document.querySelectorAll('input[name=lesson]').forEach(el => el.addEventListener('change', () => {
+  state.lesson = el.value;
+  render();
+}));
+$('search').addEventListener('input', renderLesson);
+
+render();
+navigator.serviceWorker?.register('sw.js');
