@@ -282,7 +282,7 @@ export const FLIGHT = [
     { id: 'f-night-ldg', label: 'Night: 10 takeoffs and landings', proficiency: ['iv', 'xi'], experience: ['(a)(2)(ii)'], soloxc: [10], acs: ['PA.XI.A'],
       conditions: ['10 takeoffs and 10 landings at an airport', 'All landings to a full stop', 'Each landing included a flight in the traffic pattern'] },
     { id: 'f-xc', label: 'Cross-country with instructor', knowledge: [4, 13], proficiency: ['vii'], experience: ['(a)(1)'], soloxc: [1], acs: ['PA.I.D', 'PA.VI.A'] },
-    { id: SOLO_XC_TRAINING, label: 'Training for solo cross-country', words: '61.93 endorsement', acs: [], suggest: { soloxc: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] } },
+    { id: SOLO_XC_TRAINING, label: 'Training for solo cross-country', words: '61.93 endorsement', acs: [], suggest: { soloxc: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }, confirmed: true },
     { id: 'f-checkride', label: 'Checkride preparation', words: 'practical test', experience: ['(a)(4)'], acs: [],
       conditions: ['Within 2 calendar months before the month of the test'] },
   ] },

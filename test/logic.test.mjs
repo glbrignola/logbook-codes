@@ -160,6 +160,7 @@ test('solo cross-country training: 61.93(e) only counts when that training is ti
   assert.deepEqual(codes(r.suggestions).filter(c => c.startsWith('61.93')), [2, 3, 5, 6, 7, 8, 11, 12].map(i => `61.93(e)(${i})`));
   const alone = { lesson: 'postsolo', picked: [training] };
   assert.equal(line(alone), '61.109(a)');
+  assert.deepEqual(buildResult(alone).drafts, []);
   assert.equal(line({ ...alone, added: ['soloxc:3', 'soloxc:11'] }), '61.93(e)(3,11), 61.109(a)');
   assert.equal(line({ lesson: 'presolo', picked: [training, 'f-landing'] }), '61.87(d)(3), 61.93(e)(10), 61.105(b)(8), 61.107(b)(1)(iv), 61.109(a)');
   assert.equal(line({ lesson: 'solo', picked: [training, 'f-landing'] }), '');

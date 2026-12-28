@@ -55,4 +55,3 @@ Never add a code from memory: check it against the source and update `CHECKED` i
 - After solo, the 61.87(d) codes are dropped
 - A specific experience code, such as 61.109(a)(2) for night, replaces the general 61.109(a)
 - Medical topics (hypoxia, disorientation, fitness to fly) give 61.105(b)(12), the closest line; the regulation has none for them
-- Which flight activities give which 61.93(e) codes (`soloxc` in `data.js`) is a draft
