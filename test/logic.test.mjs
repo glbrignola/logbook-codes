@@ -94,8 +94,8 @@ test('search: word order, plurals and capitals do not matter', () => {
 
 test('search: several situations are offered to choose from', () => {
   const r = find('engine');
-  assert.deepEqual(labels(r.matches), ['Engine and aircraft systems', 'Simulated engine failure']);
-  assert.deepEqual(r.situations.map(s => s.id), ['engine-fire', 'engine-failure']);
+  assert.deepEqual(labels(r.matches), ['Engine and aircraft systems', 'Engine start, checklists', 'Simulated engine failure']);
+  assert.deepEqual(r.situations.map(s => s.id), ['engine-fire', 'engine-failure', 'failure-after-takeoff']);
   assert.deepEqual(r.related, []);
 });
 
@@ -140,8 +140,20 @@ test('ground topics: the ten aircraft topics', () => {
   }
 });
 
+test('the drafted ground and flight activities give their codes', () => {
+  const expected = {
+    'g-avionics': '61.105(b)(10)', 'g-icing': '61.105(b)(6,10)', 'g-special-airspace': '61.105(b)(1,4)', 'g-flight-plan': '61.105(b)(13)',
+    'g-runway-signs': '61.105(b)(3,7)', 'g-medical': '61.105(b)(12)', 'g-disorientation': '61.105(b)(12)', 'g-fitness': '61.105(b)(1,12)',
+    'g-passengers': '61.105(b)(1,7)', 'g-survival': '61.105(b)(7)',
+    'f-start': '61.87(d)(1), 61.107(b)(1)(ii), 61.109(a)', 'f-rejected-to': '61.87(d)(3), 61.107(b)(1)(iv), 61.109(a)',
+    'f-following': '61.105(b)(4,5), 61.107(b)(1)(vii), 61.109(a)',
+  };
+  for (const [id, codes] of Object.entries(expected)) assert.equal(line({ lesson: 'presolo', picked: [id] }), codes, id);
+});
+
 test('search: no unrelated activities or situations', () => {
-  assert.deepEqual(labels(find('stall').other), ['Slow flight']);
+  assert.deepEqual(find('stall').other, []);
+  assert.ok(labels(find('stall').related).includes('Slow flight'));
   assert.deepEqual(find('landing').situations, []);
   assert.ok(labels(find('emergency').other).includes('Equipment malfunctions'));
 });
