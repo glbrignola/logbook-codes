@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { buildResult, searchActivities } from '../app/logic.js';
+import { buildResult, mainGroups, searchActivities } from '../app/logic.js';
 import { FAMILIES, GROUND, FLIGHT, SOLO, ACS, SITUATIONS } from '../app/data.js';
 
 const line = input => buildResult(input).lines.join(', ');
@@ -165,6 +165,21 @@ test('solo cross-country training: 61.93(e) only counts when that training is ti
   assert.equal(line({ lesson: 'presolo', picked: [training, 'f-landing'] }), '61.87(d)(3), 61.93(e)(10), 61.105(b)(8), 61.107(b)(1)(iv), 61.109(a)');
   assert.equal(line({ lesson: 'solo', picked: [training, 'f-landing'] }), '');
   assert.deepEqual(labels(find('61.93(e)(12)').matches), ['Instrument flying (hood)', 'Unusual attitudes', 'Training for solo cross-country']);
+});
+
+test('the main screen shows only the Part 61 topics; the other subjects are found with the search', () => {
+  const shown = (lesson, picked = []) => mainGroups(lesson, picked).flatMap(g => g.items.map(a => a.id));
+  assert.deepEqual(mainGroups('presolo', [])[1].items.map(a => a.id), ['g-ground-effect', 'g-aero', 'g-systems', 'g-performance', 'g-wb', 'g-stalls',
+    'g-weather', 'g-airspace', 'g-charts', 'g-planning', 'g-radio', 'g-regs', 'g-airworthiness', 'g-aim', 'g-ntsb', 'g-collision', 'g-adm']);
+  const hidden = all.filter(a => a.searchOnly);
+  assert.equal(hidden.length, 26);
+  for (const a of hidden) {
+    assert.ok(!shown('presolo').includes(a.id), a.id);
+    assert.ok(find(a.label).matches.includes(a), a.id);
+    assert.deepEqual(mainGroups('presolo', [a.id])[0].items, [a]);
+  }
+  assert.equal(shown('presolo').length + shown('solo').length + hidden.length, all.length);
+  assert.deepEqual(mainGroups('solo', ['g-vacuum'])[0].items, []);
 });
 
 test('search: no unrelated activities or situations', () => {

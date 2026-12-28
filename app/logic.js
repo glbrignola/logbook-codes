@@ -4,6 +4,13 @@ export const FAMILY_KEYS = Object.keys(FAMILIES);
 
 export const flightGroups = lesson => (lesson === 'solo' ? SOLO : FLIGHT);
 
+// The main screen: the topics of Part 61, and above them what was ticked with the search, so it can be unticked.
+export function mainGroups(lesson, picked) {
+  const groups = [...(lesson === 'solo' ? [] : [{ group: 'Discussed on the ground', items: GROUND }]), ...flightGroups(lesson)];
+  const fromSearch = groups.flatMap(g => g.items).filter(a => a.searchOnly && picked.includes(a.id));
+  return [{ group: 'Added with search', items: fromSearch }, ...groups.map(g => ({ ...g, items: g.items.filter(a => !a.searchOnly) }))];
+}
+
 // lesson: 'presolo' | 'postsolo' | 'solo'
 export function buildResult({ lesson, picked, confirmed = [], removed = [], added = [] }) {
   const has = new Set(picked);

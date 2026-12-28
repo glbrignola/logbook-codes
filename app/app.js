@@ -1,6 +1,6 @@
-import { FAMILIES, GROUND, SITUATIONS, CHECKED } from './data.js';
+import { FAMILIES, SITUATIONS, CHECKED } from './data.js';
 import { VERSION } from './version.js';
-import { FAMILY_KEYS, buildResult, flightGroups, searchActivities } from './logic.js';
+import { FAMILY_KEYS, buildResult, mainGroups, searchActivities } from './logic.js';
 
 const STORE = 'logbook-codes';
 const EMPTY = { lesson: 'presolo', picked: [], confirmed: [], removed: [], added: [] };
@@ -32,14 +32,10 @@ function render() {
 
 function renderLesson() {
   document.querySelector(`input[name=lesson][value=${state.lesson}]`).checked = true;
+  $('search-help').hidden = state.lesson === 'solo';
   const query = $('search').value.trim();
-  $('choices').innerHTML = query ? searchResults(query) : [
-    ...(state.lesson === 'solo' ? [] : [
-      { group: 'Discussed on the ground: the aircraft', items: GROUND.filter(a => a.aircraft) },
-      { group: 'Discussed on the ground: rules, weather and planning', items: GROUND.filter(a => !a.aircraft) },
-    ]),
-    ...flightGroups(state.lesson),
-  ].map(g => chipSection(g.group, g.items)).join('');
+  $('choices').innerHTML = query ? searchResults(query)
+    : mainGroups(state.lesson, state.picked).map(g => chipSection(g.group, g.items)).join('');
 }
 
 const chipSection = (title, items, note = '') => (items.length ? `<section><h2>${title}</h2>${note}<div class="chips">${items.map(a => `

@@ -38,6 +38,8 @@ Update button when they differ.
    It never ticks anything.
 10. 61.93(e) codes only appear when "Training for solo cross-country" is ticked: the other flight activities then add
    theirs, and the rest are suggested.
+11. The main screen shows only the topics that represent Part 61. Detailed subjects (`searchOnly` in `data.js`, e.g.
+   magnetos) and situations appear with the search. A ticked subject stays on the main screen under "Added with search".
 
 ## Sources
 
