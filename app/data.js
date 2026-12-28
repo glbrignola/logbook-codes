@@ -142,24 +142,24 @@ export const ACS = {
   'PA.XII.A': 'After landing, parking, and securing',
 };
 
-// confirmed: the mapping follows from an entry the instructor wrote himself or herself.
+// confirmed: the mapping follows from an entry the instructor wrote, or the instructor approved it.
 // Everything else is a draft until an instructor has reviewed it.
 export const GROUND = [
   { id: 'g-ground-effect', aircraft: true, label: 'Ground effect', knowledge: [8, 10], acs: ['PA.IV.C.K4'], confirmed: true },
   { id: 'g-aero', aircraft: true, label: 'Aerodynamics', words: 'lift drag load factor', knowledge: [10], acs: ['PA.I.F.K3'] },
   { id: 'g-systems', aircraft: true, label: 'Engine and aircraft systems', words: 'powerplant electrical fuel', knowledge: [10], acs: ['PA.I.G'] },
-  { id: 'g-vacuum', aircraft: true, label: 'Vacuum system', words: 'gyro gyroscopic suction attitude heading indicator', knowledge: [10], acs: ['PA.I.G.K1h'] },
-  { id: 'g-carburetor', aircraft: true, label: 'Carburetor', words: 'carb ice icing heat mixture', knowledge: [10], acs: ['PA.I.G.K1c'], suggest: { knowledge: [6] } },
-  { id: 'g-magnetos', aircraft: true, label: 'Magnetos', words: 'ignition spark plugs', knowledge: [10], acs: ['PA.I.G.K1c'] },
-  { id: 'g-fuel', aircraft: true, label: 'Fuel system', words: 'tank selector pump vapor lock', knowledge: [10], acs: ['PA.I.G.K1e'] },
-  { id: 'g-oil', aircraft: true, label: 'Oil system', words: 'pressure temperature', knowledge: [10], acs: ['PA.I.G.K1e'] },
-  { id: 'g-electrical', aircraft: true, label: 'Electrical system', words: 'alternator battery master', knowledge: [10], acs: ['PA.I.G.K1f'] },
-  { id: 'g-pitot', aircraft: true, label: 'Pitot-static system', words: 'altimeter airspeed indicator vertical speed blocked', knowledge: [10], acs: ['PA.I.G.K1h'] },
-  { id: 'g-propeller', aircraft: true, label: 'Propeller', words: 'prop blade', knowledge: [10], acs: ['PA.I.G.K1c'] },
-  { id: 'g-flaps', aircraft: true, label: 'Flaps', words: 'secondary flight controls', knowledge: [10], acs: ['PA.I.G.K1b'] },
-  { id: 'g-controls', aircraft: true, label: 'Flight controls', words: 'aileron elevator rudder trim', knowledge: [10], acs: ['PA.I.G.K1a'] },
-  { id: 'g-gear', aircraft: true, label: 'Landing gear', words: 'brakes tires wheels', knowledge: [10], acs: ['PA.I.G.K1d'] },
-  { id: 'g-compass', aircraft: true, label: 'Compass errors', words: 'magnetic deviation variation dip', knowledge: [4], acs: ['PA.VI.A.K2'], suggest: { knowledge: [10] } },
+  { id: 'g-vacuum', aircraft: true, label: 'Vacuum system', words: 'gyro gyroscopic suction attitude heading indicator', knowledge: [10], acs: ['PA.I.G.K1h'], confirmed: true },
+  { id: 'g-carburetor', aircraft: true, label: 'Carburetor', words: 'carb ice icing heat mixture', knowledge: [10], acs: ['PA.I.G.K1c'], suggest: { knowledge: [6] }, confirmed: true },
+  { id: 'g-magnetos', aircraft: true, label: 'Magnetos', words: 'ignition spark plugs', knowledge: [10], acs: ['PA.I.G.K1c'], confirmed: true },
+  { id: 'g-fuel', aircraft: true, label: 'Fuel system', words: 'tank selector pump vapor lock', knowledge: [10], acs: ['PA.I.G.K1e'], confirmed: true },
+  { id: 'g-oil', aircraft: true, label: 'Oil system', words: 'pressure temperature', knowledge: [10], acs: ['PA.I.G.K1e'], confirmed: true },
+  { id: 'g-electrical', aircraft: true, label: 'Electrical system', words: 'alternator battery master', knowledge: [10], acs: ['PA.I.G.K1f'], confirmed: true },
+  { id: 'g-pitot', aircraft: true, label: 'Pitot-static system', words: 'altimeter airspeed indicator vertical speed blocked', knowledge: [10], acs: ['PA.I.G.K1h'], confirmed: true },
+  { id: 'g-propeller', aircraft: true, label: 'Propeller', words: 'prop blade', knowledge: [10], acs: ['PA.I.G.K1c'], confirmed: true },
+  { id: 'g-flaps', aircraft: true, label: 'Flaps', words: 'secondary flight controls', knowledge: [10], acs: ['PA.I.G.K1b'], confirmed: true },
+  { id: 'g-controls', aircraft: true, label: 'Flight controls', words: 'aileron elevator rudder trim', knowledge: [10], acs: ['PA.I.G.K1a'], confirmed: true },
+  { id: 'g-gear', aircraft: true, label: 'Landing gear', words: 'brakes tires wheels', knowledge: [10], acs: ['PA.I.G.K1d'], confirmed: true },
+  { id: 'g-compass', aircraft: true, label: 'Compass errors', words: 'magnetic deviation variation dip', knowledge: [4, 10], acs: ['PA.VI.A.K2'], confirmed: true },
   { id: 'g-vspeeds', aircraft: true, label: 'V-speeds', words: 'vspeeds airspeed limitations vx vy va vne vno vfe vso vs1 best climb glide maneuvering', knowledge: [10], acs: ['PA.I.F', 'PA.IV.A.K2', 'PA.V.A.K2c'], suggest: { knowledge: [8] } },
   { id: 'g-performance', aircraft: true, label: 'Performance, density altitude', words: 'takeoff distance charts', knowledge: [8], acs: ['PA.I.F'] },
   { id: 'g-wb', aircraft: true, label: 'Weight and balance', words: 'cg center of gravity', knowledge: [9], acs: ['PA.I.F'] },
