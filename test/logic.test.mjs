@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { buildResult, mainGroups, searchActivities } from '../app/logic.js';
 import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, trainingsFor } from '../app/programs.js';
+import { ENDORSEMENTS, ENDORSEMENT_GROUPS, allConfirmed, fieldsOf, searchEndorsements, textParts } from '../app/endorsements.js';
 import { lookUp } from '../app/lookup.js';
 import { FAMILIES, GROUND, FLIGHT, SOLO, ACS, SITUATIONS } from '../app/data.js';
 
@@ -378,4 +379,48 @@ test('start page: instrument and commercial only where Part 61 has them', () => 
   const having = id => CATEGORIES.filter(c => c.classes.some(k => trainingsFor(c, k).some(t => t.id === id))).map(c => c.id);
   assert.deepEqual(having('instrument'), ['airplane', 'rotorcraft', 'poweredlift']);
   assert.deepEqual(having('commercial'), ['airplane', 'rotorcraft', 'glider', 'lta', 'poweredlift']);
+});
+
+const circular = new URL('../local/ac61-65k.txt', import.meta.url);
+test('endorsements: the texts are those of AC 61-65K, word for word', { skip: !existsSync(circular) && 'the circular is only on the development computer' }, () => {
+  const plain = text => text.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ');
+  const lines = readFileSync(circular, 'utf8').split(/\r?\n/).filter(l => !/^[\s\f]*(A-\d+|11\/14\/25.*|Appendix A)\s*$/.test(l));
+  // A.3 introduces the abbreviation M/M; the app always writes the short form.
+  const source = plain(lines.join(' ')).replace('[make and model (M/M)]', '[M/M]');
+  for (const [id, e] of Object.entries(ENDORSEMENTS)) {
+    const heading = [...source.split(plain(e.text))[0].matchAll(/ (A\.\d+) (?=[A-Z])/g)].at(-1)[1];
+    assert.ok(source.includes(plain(e.text)), `${id} differs from the circular`);
+    assert.equal(heading, e.ac, id);
+  }
+});
+
+test('endorsements: every one is offered once, and every blank is known', () => {
+  const listed = ENDORSEMENT_GROUPS.flatMap(g => g.items.flatMap(s => s.list));
+  assert.deepEqual([...listed].sort(), Object.keys(ENDORSEMENTS).sort());
+  assert.equal(listed.length, 17);
+  for (const [id, e] of Object.entries(ENDORSEMENTS)) {
+    assert.ok(e.conditions.length && e.rule && e.title, id);
+    for (const p of textParts(`${e.text} ${e.missing?.add || ''}`)) assert.ok(p.text || p.blank || p.fixed || p.field, `${id}: ${p.placeholder}`);
+  }
+});
+
+test('endorsements: the student is never a field', () => {
+  for (const id of Object.keys(ENDORSEMENTS)) assert.ok(fieldsOf(id).every(f => !/name, MI|student|document/i.test(f.label)), id);
+  assert.deepEqual(fieldsOf('a10').map(f => f.key), ['a10.origin', 'a10.route', 'a10.airports', 'model', 'a10.date', 'a10.limits']);
+});
+
+test('endorsements: the text needs every condition', () => {
+  assert.ok(!allConfirmed('a6', ['a6:0', 'a6:1']));
+  assert.ok(allConfirmed('a6', ['a6:0', 'a6:1', 'a6:2']));
+});
+
+test('endorsements: search by word, circular number and regulation', () => {
+  const ids = q => searchEndorsements(q).map(s => s.id);
+  assert.deepEqual(ids('checkride'), ['practical', 'retest']);
+  assert.deepEqual(ids('A.6'), ['first-solo']);
+  assert.deepEqual(ids('a1'), ['practical']);
+  assert.deepEqual(ids('61.87(n)'), ['first-solo']);
+  assert.deepEqual(ids('61.93(c)'), ['solo-xc']);
+  assert.equal(ids('endorsements').length, 12);
+  for (const q of ['', 'a', 'magneto', '61.105']) assert.deepEqual(ids(q), []);
 });

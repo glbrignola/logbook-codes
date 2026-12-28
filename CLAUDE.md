@@ -2,12 +2,13 @@
 
 Phone app (PWA) for a flight instructor: tick what was done in a lesson, get the 14 CFR Part 61 codes to
 write in the student's logbook. Plain HTML, CSS and JavaScript: no framework, build step, server or login.
-The app stores no student data; only the current ticks are kept, on the device itself.
+The app stores no student data; only the current ticks and the details of the flight are kept, on the device itself.
 
 ## Files
 
 - `app/data.js`: the codes, their descriptions, and which activity gives which codes
 - `app/programs.js`: the choices on the start page (category, class, training) and which of them are built
+- `app/endorsements.js`: the endorsements, their conditions and their search
 - `app/logic.js`: builds the logbook line; no screen code
 - `app/lookup.js`: the reverse, from pasted codes to the topics that go with them
 - `app/app.js`, `index.html`, `style.css`: the screens
@@ -70,6 +71,10 @@ Update button when they differ.
     Facts for later: technically advanced airplane needs no 61.31 training, it counts for Commercial (61.129(a)(3)(ii)
     and (j)). Single-engine land and sea
     share 61.109(a) and 61.129(a); multiengine is (b), helicopter (c), gyroplane (d).
+16. Endorsements have their own screen, separate from the logbook line, chosen by situation. The text is the FAA sample, word
+    for word; where the regulation asks for more (A.5, A.10), a note and an extra sentence stand below it. The text appears
+    when every condition is confirmed; the conditions start unticked each time a situation is opened.
+17. Student name, document number and signature are always blank lines in an endorsement, never a field.
 
 ## Sources
 
@@ -77,6 +82,8 @@ Update button when they differ.
   version of 2026-12-22
 - ACS: FAA-S-ACS-6C, November 2023, read from the Gleim reprint because faa.gov blocks automated reading.
   That reprint has some numbering errors in the risk items, so check new `R` codes against the FAA PDF
+- Endorsements: AC 61-65K, 14 November 2025 (it replaced J, and J replaced H). The PDF and `ac61-65k.txt` are in `local/`;
+  a test compares the texts and is skipped where that file is missing. A new revision has to be downloaded by hand
 
 Never add a code from memory: check it against the source and update `CHECKED` in `data.js`.
 
@@ -84,11 +91,14 @@ Never add a code from memory: check it against the source and update `CHECKED` i
 
 - All activities without `confirmed: true` in `data.js` are a draft
 - All situations in `data.js` are a draft
+- All 17 endorsements and their conditions are a draft (`confirmed: true` in `endorsements.js` after the review)
 - Medical topics (hypoxia, disorientation, fitness to fly) give 61.105(b)(12), the closest line; the regulation has none for them
 
 ## Open
 
 - The instructor still has to review the 65 activities without `confirmed: true` (postponed). Give them as one list with
   their codes; then set `confirmed: true`, or correct the codes, and publish
-- Not in the app: 61.87(b) (pre-solo knowledge test), endorsements, Part 91, and the Instrument and Commercial ratings
+- Next for endorsements: let a lesson point to a matching endorsement, after the instructor has used the screen. Complex
+  (A.72), high-performance (A.73), high altitude (A.74) and tailwheel (A.75) belong under Additional training
+- Not in the app: 61.87(b) as a logbook code, Part 91, and the Instrument and Commercial ratings
   (starting points: 61.65, 61.125, 61.127, 61.129). Not asked for yet

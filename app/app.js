@@ -2,16 +2,21 @@ import { FAMILIES, SITUATIONS, CHECKED } from './data.js';
 import { VERSION } from './version.js';
 import { lookUp } from './lookup.js';
 import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, trainingsFor } from './programs.js';
+import {
+  ENDORSEMENTS, ENDORSEMENT_GROUPS, ENDORSEMENTS_SOURCE, allConfirmed, fieldKey, fieldsOf, findSituation, searchEndorsements, textParts,
+} from './endorsements.js';
 import { FAMILY_KEYS, buildResult, mainGroups, searchActivities } from './logic.js';
 
 const STORE = 'logbook-codes';
-const EMPTY = { program: null, lesson: 'presolo', picked: [], confirmed: [], removed: [], added: [] };
+const EMPTY = { program: null, lesson: 'presolo', picked: [], confirmed: [], removed: [], added: [], endorse: { confirmed: [], fields: {}, expires: false } };
 const $ = id => document.getElementById(id);
 
 let state = load();
 // The start page opens the first time only; afterwards the app remembers the choice.
 let view = isBuilt(state.program) ? 'lesson' : 'start';
 // The choice on the start page. It counts only after Continue.
+// The situation that is open on the Endorsements screen.
+let situation = null;
 let choice = isBuilt(state.program) ? state.program : DEFAULT_PROGRAM;
 
 function load() {
@@ -26,8 +31,12 @@ function toggle(list, value) {
   state[list] = state[list].includes(value) ? state[list].filter(v => v !== value) : [...state[list], value];
 }
 
-function render() {
+function save() {
   try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* private browsing: works without saving */ }
+}
+
+function render() {
+  save();
   const result = buildResult(state);
   $('start-view').hidden = view !== 'start';
   $('nav').hidden = view === 'start';
@@ -37,12 +46,15 @@ function render() {
   $('lesson-view').hidden = view !== 'lesson';
   $('codes-view').hidden = view !== 'codes';
   $('lookup-view').hidden = view !== 'lookup';
-  $('nav-generate').ariaCurrent = view === 'lookup' ? null : 'page';
+  $('endorse-view').hidden = view !== 'endorse';
+  $('nav-generate').ariaCurrent = ['lesson', 'codes'].includes(view) ? 'page' : null;
+  $('nav-endorse').ariaCurrent = view === 'endorse' ? 'page' : null;
   $('nav-lookup').ariaCurrent = view === 'lookup' ? 'page' : null;
   if (view === 'start') renderStart();
   if (view === 'lesson') renderLesson();
   if (view === 'codes') renderCodes(result);
   if (view === 'lookup') renderLookup();
+  if (view === 'endorse') renderEndorse();
   renderBar(result);
 }
 
@@ -70,11 +82,14 @@ const chipSection = (title, items, note = '') => (items.length ? `<section><h2>$
   </div></section>` : '');
 
 function searchResults(query) {
+  const endorsements = situationSection('Endorsements', searchEndorsements(query));
   const r = searchActivities(query, state.lesson);
+  // A guess at a misspelled word is not needed when an endorsement has exactly that word.
+  if (endorsements && r.corrected) return endorsements;
   const choose = r.situations.length > 1 ? `<section><h2>Situations</h2><p class="note">Tap one to see what goes with it.</p>
     <div class="chips">${r.situations.map(s => `
     <button type="button" class="chip situation" data-do="situation" data-id="${s.id}">${s.title}</button>`).join('')}</div></section>` : '';
-  const html = chipSection('Matches', r.matches) + choose
+  const html = chipSection('Matches', r.matches) + endorsements + choose
     + (r.related.length ? chipSection(`Related to: ${r.situations[0].title}`, r.related, '<p class="note">Tick only what was really done.</p>') : '')
     + chipSection('Other matches', r.other, '<p class="note">Found in the meaning of the codes.</p>');
   // Only the corrected text is shown: it is built from known words, never from raw input.
@@ -133,6 +148,65 @@ function renderCodes(r) {
     <p class="note">Part 61 checked ${CHECKED.part61}. ACS: ${CHECKED.acs}. The instructor is responsible for the logbook entry.</p>`;
 }
 
+const esc = text => text.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+
+const situationSection = (title, items) => (items.length ? `<section><h2>${title}</h2><div class="chips">${items.map(s => `
+  <button type="button" class="chip situation" data-do="endorse" data-id="${s.id}">${s.title}</button>`).join('')}</div></section>` : '');
+
+// The FAA text, with what was filled in. What is not filled in stays a blank to write by hand.
+const endorsementText = (id, text) => textParts(text).map(p => {
+  if (p.text || p.fixed) return p.text || p.fixed;
+  if (p.blank) return `<span class="blank">${p.blank}</span>`;
+  const key = fieldKey(id, p.field);
+  const value = state.endorse.fields[key] || '';
+  return `<span class="${value ? 'filled' : 'blank'}" data-show="${key}" data-empty="${p.label.toLowerCase()}">${esc(value) || p.label.toLowerCase()}</span>`;
+}).join('');
+
+const fieldInput = f => `<label class="field">${f.label}<input type="text" data-field="${f.key}" value="${esc(state.endorse.fields[f.key] || '')}" autocomplete="off"></label>`;
+
+function renderEndorse() {
+  const source = `<p class="note">Texts: FAA ${ENDORSEMENTS_SOURCE}. Part 61 checked ${CHECKED.part61}. The instructor is responsible for the endorsement.</p>`;
+  if (!situation) {
+    $('endorse-view').innerHTML = `<p class="note">Choose what the endorsement is for.</p>
+      ${ENDORSEMENT_GROUPS.map(g => situationSection(g.group, g.items)).join('')}${source}`;
+    return;
+  }
+  const { title, list } = findSituation(situation);
+  const { confirmed, expires } = state.endorse;
+  const model = list.flatMap(fieldsOf).find(f => f.key === 'model');
+  const cards = list.map(id => {
+    const e = ENDORSEMENTS[id];
+    const ready = allConfirmed(id, confirmed);
+    const fields = fieldsOf(id).filter(f => f.key !== 'model');
+    return `<section class="card ${ready ? '' : 'attention'}">
+      <h2>${e.title}</h2>
+      <p class="note"><b>${e.rule}</b> · ${e.ac} in the circular</p>
+      ${e.when ? `<p class="note">${e.when}</p>` : ''}
+      ${e.conditions.map((text, i) => check('endorseConfirm', `${id}:${i}`, confirmed.includes(`${id}:${i}`), text)).join('')}
+      ${ready ? `${fields.map(fieldInput).join('')}
+        <p class="endorsement">${endorsementText(id, e.text)}</p>
+        ${e.missing ? `<p class="note draft"><b>Check:</b> ${e.missing.what} You can add:</p><p class="endorsement">${endorsementText(id, e.missing.add)}</p>` : ''}`
+    : '<p class="note">Confirm each condition to see the text.</p>'}
+      ${e.valid ? `<p class="note"><b>Valid:</b> ${e.valid}</p>` : ''}
+      ${e.record ? `<p class="note"><b>Your own record:</b> ${e.record}</p>` : ''}
+    </section>`;
+  }).join('');
+  const drafts = list.filter(id => !ENDORSEMENTS[id].confirmed).length;
+  $('endorse-view').innerHTML = `<h2>${title}</h2>
+    ${list.length > 1 ? `<p class="note">${list.length} endorsements go together here.</p>` : ''}
+    ${model ? fieldInput(model) : ''}${cards}
+    <section class="card">
+      <h2>Sign each endorsement</h2>
+      <div class="options">
+        <button type="button" class="option" data-do="expires" data-id="no" aria-pressed="${!expires}"><span><b>No expiration</b><small>Issued since 1 December 2024</small></span></button>
+        <button type="button" class="option" data-do="expires" data-id="yes" aria-pressed="${expires}"><span><b>Expiration date</b><small>Printed on the certificate</small></span></button>
+      </div>
+      <p class="endorsement">/s/ <span class="blank">date</span> <span class="blank">your signature</span> <span class="blank">certificate number</span>CFI ${expires ? 'Exp.' : 'RE'} <span class="blank">${expires ? 'expiration date' : 'recent experience end date'}</span></p>
+    </section>
+    ${drafts ? '<p class="note draft"><b>Not reviewed by an instructor yet.</b></p>' : ''}
+    <button type="button" class="plain" data-do="endorseClear" data-id="all">Clear this endorsement</button>${source}`;
+}
+
 const check = (action, id, on, text) =>
   `<label class="check"><input type="checkbox" data-do="${action}" data-id="${id}" ${on ? 'checked' : ''}><span>${text}</span></label>`;
 
@@ -162,6 +236,10 @@ function renderBar(r) {
       <button type="button" class="primary" data-do="open" ${built ? '' : 'disabled'}>Continue</button>`;
     return;
   }
+  if (view === 'endorse' && situation) {
+    $('bar').innerHTML = '<button type="button" class="primary" data-do="view" data-id="endorse">All endorsements</button>';
+    return;
+  }
   if (view !== 'lesson') {
     $('bar').innerHTML = '<button type="button" class="primary" data-do="view" data-id="lesson">Back to home</button>';
     return;
@@ -189,6 +267,7 @@ const actions = {
   situation: id => { $('search').value = SITUATIONS.find(s => s.id === id).title; },
   view: id => {
     view = id;
+    situation = null;
     if (id === 'start') choice = state.program;
     scrollTo(0, 0);
   },
@@ -199,8 +278,27 @@ const actions = {
     view = 'lesson';
     scrollTo(0, 0);
   },
+  endorse: id => {
+    view = 'endorse';
+    situation = id;
+    state.endorse.confirmed = []; // It may be another student: every condition is confirmed again.
+    scrollTo(0, 0);
+  },
+  endorseConfirm: id => {
+    const { confirmed } = state.endorse;
+    state.endorse.confirmed = confirmed.includes(id) ? confirmed.filter(c => c !== id) : [...confirmed, id];
+  },
+  expires: id => { state.endorse.expires = id === 'yes'; },
+  // For the next student: the conditions and details of this situation go, the aircraft stays.
+  endorseClear: () => {
+    const { list } = findSituation(situation);
+    const other = key => !list.some(id => key.startsWith(`${id}:`) || key.startsWith(`${id}.`));
+    state.endorse.confirmed = state.endorse.confirmed.filter(other);
+    state.endorse.fields = Object.fromEntries(Object.entries(state.endorse.fields).filter(([key]) => other(key)));
+    scrollTo(0, 0);
+  },
   reset: () => {
-    state = { ...EMPTY, program: state.program, lesson: state.lesson };
+    state = { ...EMPTY, program: state.program, endorse: state.endorse, lesson: state.lesson };
     view = 'lesson';
     $('search').value = '';
     $('lookup').value = '';
@@ -214,7 +312,7 @@ document.addEventListener('click', e => {
   if (el.dataset.do === 'copy') { copy(el); return; }
   if (el.dataset.do === 'update') { update(el); return; }
   const { do: action, id } = el.dataset;
-  const restore = ['view', 'reset', 'open'].includes(action) ? null : keepPlace(el);
+  const restore = ['view', 'reset', 'open', 'endorse', 'endorseClear'].includes(action) ? null : keepPlace(el);
   actions[action](id);
   render();
   restore?.();
@@ -246,6 +344,18 @@ document.querySelectorAll('input[name=lesson]').forEach(el => el.addEventListene
 }));
 $('search').addEventListener('input', renderLesson);
 $('lookup').addEventListener('input', renderLookup);
+// Only the text changes while typing: rendering everything would take the focus out of the field.
+$('endorse-view').addEventListener('input', e => {
+  const key = e.target.dataset.field;
+  if (!key) return;
+  const value = e.target.value.trim();
+  state.endorse.fields[key] = value;
+  save();
+  document.querySelectorAll(`[data-show="${key}"]`).forEach(el => {
+    el.textContent = value || el.dataset.empty;
+    el.className = value ? 'filled' : 'blank';
+  });
+});
 
 async function checkVersion() {
   let status = 'latest version';
