@@ -5,12 +5,15 @@ import { buildResult, mainGroups, searchActivities } from '../app/logic.js';
 import { FAMILIES, GROUND, FLIGHT, SOLO, ACS, SITUATIONS } from '../app/data.js';
 
 const line = input => buildResult(input).lines.join(', ');
+// The instructor wrote the example entries before 61.93(e) was added; the rest of the line must stay the same.
+const withoutSoloXc = input => buildResult(input).lines.filter(l => !l.startsWith('61.93')).join(', ');
 const codes = list => list.map(c => c.code);
 const all = [...GROUND, ...[...FLIGHT, ...SOLO].flatMap(g => g.items)];
 
 test('example 1: ground effect and landings, pre-solo', () => {
   const input = { lesson: 'presolo', picked: ['g-ground-effect', 'f-landing'] };
-  assert.equal(line(input), '61.87(d)(3), 61.105(b)(8,10), 61.107(b)(1)(iv), 61.109(a)');
+  assert.equal(line(input), '61.87(d)(3), 61.93(e)(5,10), 61.105(b)(8,10), 61.107(b)(1)(iv), 61.109(a)');
+  assert.equal(withoutSoloXc(input), '61.87(d)(3), 61.105(b)(8,10), 61.107(b)(1)(iv), 61.109(a)');
   assert.deepEqual(codes(buildResult(input).suggestions), ['61.87(d)(2)', '61.87(d)(6)', '61.87(d)(7)']);
 });
 
@@ -23,7 +26,8 @@ test('example 2: solo at a towered airport, only once every condition is confirm
 
 test('example 3: stall, steep turns, VOR and crosswind landings, pre-solo', () => {
   const input = { lesson: 'presolo', picked: ['f-stall-on', 'f-steep', 'f-vor', 'f-xw-landing'] };
-  assert.equal(line(input), '61.87(d)(3,6,10), 61.105(b)(4,8,11), 61.107(b)(1)(iv,v,vii,viii), 61.109(a)');
+  assert.equal(line(input), '61.87(d)(3,6,10), 61.93(e)(5,9,10), 61.105(b)(4,8,11), 61.107(b)(1)(iv,v,vii,viii), 61.109(a)');
+  assert.equal(withoutSoloXc(input), '61.87(d)(3,6,10), 61.105(b)(4,8,11), 61.107(b)(1)(iv,v,vii,viii), 61.109(a)');
   assert.deepEqual(codes(buildResult(input).suggestions), ['61.87(d)(2)', '61.87(d)(4)', '61.87(d)(7)', '61.105(b)(10)']);
 });
 
@@ -33,7 +37,7 @@ test('removing and adding codes changes the line', () => {
 });
 
 test('pre-solo codes disappear after solo', () => {
-  assert.equal(line({ lesson: 'postsolo', picked: ['f-landing'] }), '61.105(b)(8), 61.107(b)(1)(iv), 61.109(a)');
+  assert.equal(line({ lesson: 'postsolo', picked: ['f-landing'] }), '61.93(e)(5,10), 61.105(b)(8), 61.107(b)(1)(iv), 61.109(a)');
 });
 
 test('a ground-only lesson logs no flight experience', () => {
@@ -146,24 +150,28 @@ test('the drafted ground and flight activities give their codes', () => {
     'g-runway-signs': '61.105(b)(3,7)', 'g-medical': '61.105(b)(12)', 'g-disorientation': '61.105(b)(12)', 'g-fitness': '61.105(b)(1,12)',
     'g-passengers': '61.105(b)(1,7)', 'g-survival': '61.105(b)(7)',
     'f-start': '61.87(d)(1), 61.107(b)(1)(ii), 61.109(a)', 'f-rejected-to': '61.87(d)(3), 61.107(b)(1)(iv), 61.109(a)',
-    'f-following': '61.105(b)(4,5), 61.107(b)(1)(vii), 61.109(a)',
+    'f-following': '61.93(e)(9), 61.105(b)(4,5), 61.107(b)(1)(vii), 61.109(a)',
   };
   for (const [id, codes] of Object.entries(expected)) assert.equal(line({ lesson: 'presolo', picked: [id] }), codes, id);
 });
 
-test('solo cross-country training: 61.93(e) only counts when that training is ticked', () => {
-  const training = 'f-solo-xc-training';
-  const flight = ['f-vor', 'f-xw-landing', 'f-diversion', 'f-engine-out'];
-  assert.doesNotMatch(line({ lesson: 'postsolo', picked: flight }), /61\.93/);
-  const r = buildResult({ lesson: 'postsolo', picked: [training, ...flight] });
-  assert.equal(r.lines.join(', '), '61.93(e)(1,4,9,10), 61.105(b)(4,8), 61.107(b)(1)(iv,vii,x), 61.109(a)');
-  assert.deepEqual(codes(r.suggestions).filter(c => c.startsWith('61.93')), [2, 3, 5, 6, 7, 8, 11, 12].map(i => `61.93(e)(${i})`));
-  const alone = { lesson: 'postsolo', picked: [training] };
+test('61.93(e) follows from the activity, without a separate choice', () => {
+  const fire = ['g-systems', 'g-adm', 'f-engine-out', 'f-emerg-descent', 'f-malfunction'];
+  assert.equal(line({ lesson: 'presolo', picked: fire }), '61.87(d)(11,13), 61.93(e)(4), 61.105(b)(10,12), 61.107(b)(1)(x), 61.109(a)');
+  for (const id of ['f-landing', 'f-xw-landing', 'f-short-ldg', 'f-soft-ldg']) {
+    for (const lesson of ['presolo', 'postsolo']) assert.match(line({ lesson, picked: [id] }), /61\.93\(e\)\(5,10\)/, id);
+  }
+  for (const picked of [['f-steep'], ['g-weather'], ['f-taxi']]) assert.doesNotMatch(line({ lesson: 'presolo', picked }), /61\.93/);
+  assert.ok(codes(buildResult({ lesson: 'postsolo', picked: ['f-climb'] }).suggestions).includes('61.93(e)(11)'));
+  assert.equal(line({ lesson: 'solo', picked: ['s-xc', 'f-landing'] }), '61.109(a)(5)(i)');
+});
+
+test('the solo cross-country training choice offers every 61.93(e) code', () => {
+  const alone = { lesson: 'postsolo', picked: ['f-solo-xc-training'] };
   assert.equal(line(alone), '61.109(a)');
   assert.deepEqual(buildResult(alone).drafts, []);
+  assert.equal(buildResult(alone).suggestions.length, 12);
   assert.equal(line({ ...alone, added: ['soloxc:3', 'soloxc:11'] }), '61.93(e)(3,11), 61.109(a)');
-  assert.equal(line({ lesson: 'presolo', picked: [training, 'f-landing'] }), '61.87(d)(3), 61.93(e)(10), 61.105(b)(8), 61.107(b)(1)(iv), 61.109(a)');
-  assert.equal(line({ lesson: 'solo', picked: [training, 'f-landing'] }), '');
   assert.deepEqual(labels(find('61.93(e)(12)').matches), ['Instrument flying (hood)', 'Unusual attitudes', 'Training for solo cross-country']);
 });
 

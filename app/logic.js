@@ -1,4 +1,4 @@
-import { FAMILIES, GROUND, FLIGHT, SOLO, ACS, SITUATIONS, SOLO_XC_TRAINING } from './data.js';
+import { FAMILIES, GROUND, FLIGHT, SOLO, ACS, SITUATIONS } from './data.js';
 
 export const FAMILY_KEYS = Object.keys(FAMILIES);
 
@@ -22,7 +22,6 @@ export function buildResult({ lesson, picked, confirmed = [], removed = [], adde
   const extra = new Map();
   const put = (map, family, item, label) => {
     if (family === 'presolo' && lesson !== 'presolo') return;
-    if (family === 'soloxc' && !has.has(SOLO_XC_TRAINING)) return;
     const key = `${family}:${item}`;
     if (!map.has(key)) map.set(key, { key, family, item: String(item), from: [] });
     if (label && !map.get(key).from.includes(label)) map.get(key).from.push(label);
@@ -188,7 +187,7 @@ function meanings(a, lesson) {
   return [...part61, ...a.acs.map(code => ({ code, text: ACS[code] }))].map(m => ({ code: m.code.toLowerCase(), text: m.text }));
 }
 
-// Only found by code: these codes count in one kind of lesson, so their meaning would give unrelated results.
+// Only found by code: one 61.93(e) code covers many activities, so its meaning would give unrelated results.
 const soloXcCodes = a => [...(a.soloxc || []), ...(a.suggest?.soloxc || [])].map(item => ({ code: `${FAMILIES.soloxc.prefix}(${item})` }));
 
 // 61.87(d)(3,6) stands for 61.87(d)(3) and 61.87(d)(6).

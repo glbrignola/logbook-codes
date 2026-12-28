@@ -224,22 +224,19 @@ export const GROUND = [
   { id: 'g-survival', searchOnly: true, label: 'Emergency equipment, survival gear', words: 'elt locator transmitter extinguisher life vest', knowledge: [7], acs: ['PA.IX.D'] },
 ];
 
-// The soloxc codes of the flight activities only count when this activity is ticked too.
-export const SOLO_XC_TRAINING = 'f-solo-xc-training';
-
 const landingExtras = { presolo: [2, 6, 7] };
 
 export const FLIGHT = [
   { group: 'Takeoffs and landings', items: [
     { id: 'f-takeoff', label: 'Takeoffs', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [10], acs: ['PA.IV.A'], suggest: landingExtras },
     { id: 'f-rejected-to', searchOnly: true, label: 'Rejected takeoff', words: 'aborted abort', presolo: [3], proficiency: ['iv'], acs: ['PA.IV.A'] },
-    { id: 'f-landing', label: 'Landings', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [10], acs: ['PA.IV.B'], suggest: landingExtras, confirmed: true },
+    { id: 'f-landing', label: 'Landings', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [5, 10], acs: ['PA.IV.B'], suggest: landingExtras, confirmed: true },
     { id: 'f-xw-takeoff', label: 'Crosswind takeoffs', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [10], acs: ['PA.IV.A', 'PA.IV.A.R2a'], suggest: landingExtras },
-    { id: 'f-xw-landing', label: 'Crosswind landings', presolo: [3, 6], knowledge: [8], proficiency: ['iv'], soloxc: [10], acs: ['PA.IV.B', 'PA.IV.B.R2a', 'PA.IV.B.S8'], suggest: landingExtras, confirmed: true },
-    { id: 'f-short-to', label: 'Short-field takeoffs', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [10], acs: ['PA.IV.E'], suggest: landingExtras },
-    { id: 'f-short-ldg', label: 'Short-field landings', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [10], acs: ['PA.IV.F'], suggest: landingExtras },
+    { id: 'f-xw-landing', label: 'Crosswind landings', presolo: [3, 6], knowledge: [8], proficiency: ['iv'], soloxc: [5, 10], acs: ['PA.IV.B', 'PA.IV.B.R2a', 'PA.IV.B.S8'], suggest: landingExtras, confirmed: true },
+    { id: 'f-short-to', label: 'Short-field takeoffs', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [10], acs: ['PA.IV.E'], suggest: { ...landingExtras, soloxc: [11] } },
+    { id: 'f-short-ldg', label: 'Short-field landings', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [5, 10], acs: ['PA.IV.F'], suggest: landingExtras },
     { id: 'f-soft-to', label: 'Soft-field takeoffs', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [10], acs: ['PA.IV.C'], suggest: landingExtras },
-    { id: 'f-soft-ldg', label: 'Soft-field landings', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [10], acs: ['PA.IV.D'], suggest: landingExtras },
+    { id: 'f-soft-ldg', label: 'Soft-field landings', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [5, 10], acs: ['PA.IV.D'], suggest: landingExtras },
     { id: 'f-slip', label: 'Forward slip', presolo: [14], proficiency: ['iv'], acs: ['PA.IV.M'], suggest: { presolo: [3], knowledge: [10] } },
     { id: 'f-goaround', label: 'Go-arounds', presolo: [15], proficiency: ['iv'], acs: ['PA.IV.N'], suggest: { presolo: [6], knowledge: [8, 12] } },
   ] },
@@ -250,12 +247,12 @@ export const FLIGHT = [
     { id: 'f-steep', label: 'Steep turns', proficiency: ['v'], acs: ['PA.V.A', 'PA.V.A.K2'], suggest: { presolo: [4], knowledge: [10] }, confirmed: true },
     { id: 'f-groundref', label: 'Ground reference maneuvers', words: 's-turns turns around a point rectangular course', presolo: [12], proficiency: ['vi'], acs: ['PA.V.B'], suggest: { presolo: [4] } },
     { id: 'f-level', label: 'Straight and level, turns', presolo: [4], acs: [], suggest: { knowledge: [10] } },
-    { id: 'f-climb', label: 'Climbs', presolo: [5], acs: [], suggest: { knowledge: [8] } },
+    { id: 'f-climb', label: 'Climbs', presolo: [5], acs: [], suggest: { soloxc: [11], knowledge: [8] } },
     { id: 'f-descent', label: 'Descents', presolo: [8], acs: [] },
   ] },
   { group: 'Navigation', items: [
     { id: 'f-vor', label: 'VOR navigation', words: 'radio ground-based', knowledge: [4], proficiency: ['vii'], soloxc: [9], acs: ['PA.VI.B', 'PA.VI.B.K1'], confirmed: true },
-    { id: 'f-gps', label: 'GPS navigation', words: 'satellite', knowledge: [4], proficiency: ['vii'], acs: ['PA.VI.B', 'PA.VI.B.K2'] },
+    { id: 'f-gps', label: 'GPS navigation', words: 'satellite', knowledge: [4], proficiency: ['vii'], acs: ['PA.VI.B', 'PA.VI.B.K2'], suggest: { soloxc: [8] } },
     { id: 'f-following', searchOnly: true, label: 'Flight following', words: 'radar services traffic advisories atc', knowledge: [4, 5], proficiency: ['vii'], soloxc: [9], acs: ['PA.VI.B.K3'] },
     { id: 'f-pilotage', label: 'Pilotage and dead reckoning', knowledge: [4], proficiency: ['vii'], soloxc: [1], acs: ['PA.VI.A'] },
     { id: 'f-diversion', label: 'Diversion', knowledge: [4], proficiency: ['vii'], soloxc: [1], acs: ['PA.VI.C'], suggest: { knowledge: [12, 13] } },
@@ -265,7 +262,7 @@ export const FLIGHT = [
     { id: 'f-preflight', label: 'Preflight inspection', presolo: [1], knowledge: [13], proficiency: ['ii'], acs: ['PA.II.A'], suggest: { proficiency: ['i'] } },
     { id: 'f-start', searchOnly: true, label: 'Engine start, checklists', words: 'starting checklist', presolo: [1], proficiency: ['ii'], acs: ['PA.II.B.K2', 'PA.II.C'] },
     { id: 'f-taxi', label: 'Taxi and run-up', presolo: [2], proficiency: ['ii'], acs: ['PA.II.D', 'PA.II.F'] },
-    { id: 'f-pattern', label: 'Traffic pattern', presolo: [6], knowledge: [7], proficiency: ['iii'], soloxc: [5], acs: ['PA.III.B'], suggest: { presolo: [7] } },
+    { id: 'f-pattern', label: 'Traffic pattern', presolo: [6], knowledge: [7], proficiency: ['iii'], soloxc: [5], acs: ['PA.III.B'], suggest: { soloxc: [6], presolo: [7] } },
     { id: 'f-tower', label: 'Towered airport, radio', words: 'controlled atc', knowledge: [5], proficiency: ['iii'], soloxc: [9], acs: ['PA.III.A', 'PA.III.B.K1'] },
     { id: 'f-postflight', label: 'Postflight, parking', proficiency: ['xii'], acs: ['PA.XII.A'] },
   ] },
@@ -280,10 +277,10 @@ export const FLIGHT = [
     { id: 'f-night', label: 'Night flight', proficiency: ['xi'], experience: ['(a)(2)'], acs: ['PA.XI.A'] },
     { id: 'f-night-xc', label: 'Night cross-country', proficiency: ['vii', 'xi'], knowledge: [4], experience: ['(a)(2)(i)'], soloxc: [1], acs: ['PA.XI.A'],
       conditions: ['Total distance was over 100 NM'] },
-    { id: 'f-night-ldg', label: 'Night: 10 takeoffs and landings', proficiency: ['iv', 'xi'], experience: ['(a)(2)(ii)'], soloxc: [10], acs: ['PA.XI.A'],
+    { id: 'f-night-ldg', label: 'Night: 10 takeoffs and landings', proficiency: ['iv', 'xi'], experience: ['(a)(2)(ii)'], soloxc: [5, 10], acs: ['PA.XI.A'],
       conditions: ['10 takeoffs and 10 landings at an airport', 'All landings to a full stop', 'Each landing included a flight in the traffic pattern'] },
-    { id: 'f-xc', label: 'Cross-country with instructor', knowledge: [4, 13], proficiency: ['vii'], experience: ['(a)(1)'], soloxc: [1], acs: ['PA.I.D', 'PA.VI.A'] },
-    { id: SOLO_XC_TRAINING, label: 'Training for solo cross-country', words: '61.93 endorsement', acs: [], suggest: { soloxc: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }, confirmed: true },
+    { id: 'f-xc', label: 'Cross-country with instructor', knowledge: [4, 13], proficiency: ['vii'], experience: ['(a)(1)'], soloxc: [1], acs: ['PA.I.D', 'PA.VI.A'], suggest: { soloxc: [2, 3, 6, 7, 8] } },
+    { id: 'f-solo-xc-training', label: 'Training for solo cross-country', words: '61.93 endorsement', acs: [], suggest: { soloxc: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }, confirmed: true },
     { id: 'f-checkride', label: 'Checkride preparation', words: 'practical test', experience: ['(a)(4)'], acs: [],
       conditions: ['Within 2 calendar months before the month of the test'] },
   ] },
@@ -318,7 +315,7 @@ export const SITUATIONS = [
   { id: 'hot-high', title: 'Hot day or high airport', words: 'heat elevation', activities: ['g-performance', 'g-wb', 'g-planning', 'f-takeoff', 'f-short-to', 'f-climb'] },
   { id: 'near-miss', title: 'Near miss or wake turbulence', words: 'collision traffic', activities: ['g-ntsb', 'g-collision', 'g-radio', 'f-goaround', 'f-pattern'] },
   { id: 'first-solo', title: 'First solo preparation', words: 'before pre-solo', activities: ['g-airspace', 'g-radio', 'g-regs', 'f-takeoff', 'f-landing', 'f-goaround', 'f-stall-on', 'f-stall-off', 'f-slow', 'f-pattern', 'f-engine-out'] },
-  { id: 'solo-xc', title: 'Solo cross-country preparation', words: 'before trip', activities: ['g-weather', 'g-airspace', 'g-special-airspace', 'g-charts', 'g-planning', 'g-flight-plan', 'f-vor', 'f-pilotage', 'f-following', 'f-diversion', 'f-lost', 'f-xc', SOLO_XC_TRAINING] },
+  { id: 'solo-xc', title: 'Solo cross-country preparation', words: 'before trip', activities: ['g-weather', 'g-airspace', 'g-special-airspace', 'g-charts', 'g-planning', 'g-flight-plan', 'f-vor', 'f-pilotage', 'f-following', 'f-diversion', 'f-lost', 'f-xc', 'f-solo-xc-training'] },
   { id: 'door-open', title: 'Door or window opens in flight', words: 'unlatched popped', activities: ['g-passengers', 'g-adm', 'f-landing', 'f-pattern', 'f-malfunction'] },
   { id: 'rejected-takeoff', title: 'Rejected takeoff', words: 'aborted abort', activities: ['g-performance', 'g-adm', 'f-takeoff', 'f-rejected-to', 'f-short-to'] },
   { id: 'failure-after-takeoff', title: 'Engine failure after takeoff', words: 'power loss climb turn back impossible', activities: ['g-systems', 'g-vspeeds', 'g-performance', 'g-adm', 'f-takeoff', 'f-rejected-to', 'f-engine-out', 'f-malfunction'] },
