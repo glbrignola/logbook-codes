@@ -15,17 +15,20 @@
   <header>
     <div>
       <h1>Logbook Codes</h1>
-      <p>Private Pilot, airplane, single-engine land</p>
+      <p id="tagline">Part 61 codes for flight instructors</p>
+      <button type="button" id="program" data-do="view" data-id="start" hidden></button>
       <p id="version" role="status"></p>
     </div>
-    <nav>
+    <nav id="nav" hidden>
       <button type="button" class="plain" id="nav-generate" data-do="reset">Generate new code</button>
       <button type="button" class="plain" id="nav-lookup" data-do="view" data-id="lookup">Look up code</button>
     </nav>
   </header>
   <button type="button" id="update" data-do="update" hidden></button>
 
-  <main id="lesson-view">
+  <main id="start-view" hidden></main>
+
+  <main id="lesson-view" hidden>
     <fieldset class="types">
       <legend>Lesson</legend>
       <label><input type="radio" name="lesson" value="presolo"><span>With instructor<b>Pre-solo</b></span></label>

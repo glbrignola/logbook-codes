@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { buildResult, mainGroups, searchActivities } from '../app/logic.js';
+import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, trainingsFor } from '../app/programs.js';
 import { lookUp } from '../app/lookup.js';
 import { FAMILIES, GROUND, FLIGHT, SOLO, ACS, SITUATIONS } from '../app/data.js';
 
@@ -340,4 +341,22 @@ test('ACS codes: a detailed code that is not listed gives its task', () => {
   assert.deepEqual(lookUp('PA.IV.B, PA.IV.B.K3; PA.X.A.K1').codes.map(c => c.code), ['PA.IV.B', 'PA.IV.B.K3']);
   assert.deepEqual(lookUp('PA.X.A.K1').unknown, ['PA.X.A.K1']);
   for (const text of ['PA.X.A.K1', 'PA.']) assert.equal(find(text).task, undefined, text);
+});
+
+test('start page: only Private Pilot, airplane, single-engine land is available', () => {
+  const built = CATEGORIES.flatMap(c => c.classes.flatMap(k => trainingsFor(c, k).filter(t => t.built).map(t => `${c.id}/${k.id}/${t.id}`)));
+  assert.deepEqual(built, [DEFAULT_PROGRAM]);
+  assert.equal(readProgram(DEFAULT_PROGRAM).title, 'Private Pilot, airplane, single-engine land');
+  assert.ok(!isBuilt('airplane/amel/private') && !isBuilt(null));
+});
+
+test('start page: every combination can be read, and unknown ones are refused', () => {
+  for (const c of CATEGORIES) for (const k of c.classes) for (const t of trainingsFor(c, k)) assert.ok(readProgram(`${c.id}/${k.id}/${t.id}`));
+  for (const id of [null, '', 'airplane', 'airplane/helicopter/private', 'rotorcraft/gyroplane/instrument']) assert.equal(readProgram(id), null);
+});
+
+test('start page: changing a level keeps the lower levels that still exist', () => {
+  assert.equal(changeProgram('airplane/amel/commercial', 'class', 'ases'), 'airplane/ases/commercial');
+  assert.equal(changeProgram('airplane/amel/commercial', 'category', 'rotorcraft'), 'rotorcraft/helicopter/commercial');
+  assert.equal(changeProgram('rotorcraft/helicopter/instrument', 'class', 'gyroplane'), 'rotorcraft/gyroplane/private');
 });

@@ -7,6 +7,7 @@ The app stores no student data; only the current ticks are kept, on the device i
 ## Files
 
 - `app/data.js`: the codes, their descriptions, and which activity gives which codes
+- `app/programs.js`: the choices on the start page (category, class, training) and which of them are built
 - `app/logic.js`: builds the logbook line; no screen code
 - `app/lookup.js`: the reverse, from pasted codes to the topics that go with them
 - `app/app.js`, `index.html`, `style.css`: the screens
@@ -59,6 +60,12 @@ Update button when they differ.
     61.87(d) replaces 61.87(c).
 14. "Look up code" shows the topics for a pasted code or entry. It only informs and never changes the lesson.
     61.87(c) is only in this look-up (see 13).
+15. The start page chooses category (61.5(b)(1)), class (61.5(b)(2-4)) and training: Private (subpart E), Commercial
+    (subpart F), Instrument (61.65) or Additional training (61.31). What is not built is shown as "Not available yet" and
+    cannot be opened. The app remembers the choice; Change in the upper bar opens the page again and keeps the ticks.
+    Facts for later: the instrument rating is per category, not per class, and does not exist for gyroplanes. 61.31(e,f,i)
+    are for airplanes only, (j) for gliders only, and (m) holds exceptions, not training. Single-engine land and sea
+    share 61.109(a) and 61.129(a); multiengine is (b), helicopter (c), gyroplane (d).
 
 ## Sources
 

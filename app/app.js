@@ -1,14 +1,18 @@
 import { FAMILIES, SITUATIONS, CHECKED } from './data.js';
 import { VERSION } from './version.js';
 import { lookUp } from './lookup.js';
+import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, trainingsFor } from './programs.js';
 import { FAMILY_KEYS, buildResult, mainGroups, searchActivities } from './logic.js';
 
 const STORE = 'logbook-codes';
-const EMPTY = { lesson: 'presolo', picked: [], confirmed: [], removed: [], added: [] };
+const EMPTY = { program: null, lesson: 'presolo', picked: [], confirmed: [], removed: [], added: [] };
 const $ = id => document.getElementById(id);
 
 let state = load();
-let view = 'lesson';
+// The start page opens the first time only; afterwards the app remembers the choice.
+let view = isBuilt(state.program) ? 'lesson' : 'start';
+// The choice on the start page. It counts only after Continue.
+let choice = isBuilt(state.program) ? state.program : DEFAULT_PROGRAM;
 
 function load() {
   try {
@@ -25,15 +29,32 @@ function toggle(list, value) {
 function render() {
   try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* private browsing: works without saving */ }
   const result = buildResult(state);
+  $('start-view').hidden = view !== 'start';
+  $('nav').hidden = view === 'start';
+  $('tagline').hidden = view !== 'start';
+  $('program').hidden = view === 'start';
+  $('program').innerHTML = view === 'start' ? '' : `${readProgram(state.program).title} <b>Change</b>`;
   $('lesson-view').hidden = view !== 'lesson';
   $('codes-view').hidden = view !== 'codes';
   $('lookup-view').hidden = view !== 'lookup';
   $('nav-generate').ariaCurrent = view === 'lookup' ? null : 'page';
   $('nav-lookup').ariaCurrent = view === 'lookup' ? 'page' : null;
+  if (view === 'start') renderStart();
   if (view === 'lesson') renderLesson();
   if (view === 'codes') renderCodes(result);
   if (view === 'lookup') renderLookup();
   renderBar(result);
+}
+
+function renderStart() {
+  const { category, class: cls, training } = readProgram(choice);
+  const option = (level, item, on, extra = '') => `
+    <button type="button" class="option" data-do="choose" data-id="${level}:${item.id}" aria-pressed="${on}"><span><b>${item.label}</b>${extra}</span></button>`;
+  const step = (title, note, options, kind = '') => `<section><h2>${title}</h2>${note}<div class="options ${kind}">${options}</div></section>`;
+  $('start-view').innerHTML = step('1. Category', '', CATEGORIES.map(c => option('category', c, c === category)).join(''))
+    + step('2. Class', '', category.classes.map(c => option('class', c, c === cls)).join(''))
+    + step('3. Training', '', trainingsFor(category, cls).map(t => option('training', t, t.id === training.id,
+      `<small>${t.ref}${t.text ? `<br>${t.text}` : ''}</small>${t.built ? '' : '<i>Not available yet</i>'}`)).join(''), 'rows');
 }
 
 function renderLesson() {
@@ -135,6 +156,12 @@ function renderLookup() {
 }
 
 function renderBar(r) {
+  if (view === 'start') {
+    const built = isBuilt(choice);
+    $('bar').innerHTML = `<p class="chosen">${readProgram(choice).title}${built ? '' : ': not available yet'}</p>
+      <button type="button" class="primary" data-do="open" ${built ? '' : 'disabled'}>Continue</button>`;
+    return;
+  }
   if (view !== 'lesson') {
     $('bar').innerHTML = '<button type="button" class="primary" data-do="view" data-id="lesson">Back to home</button>';
     return;
@@ -160,9 +187,20 @@ const actions = {
   keep: id => toggle('removed', id),
   suggest: id => toggle('added', id),
   situation: id => { $('search').value = SITUATIONS.find(s => s.id === id).title; },
-  view: id => { view = id; scrollTo(0, 0); },
+  view: id => {
+    view = id;
+    if (id === 'start') choice = state.program;
+    scrollTo(0, 0);
+  },
+  choose: id => { choice = changeProgram(choice, ...id.split(':')); },
+  open: () => {
+    if (!isBuilt(choice)) return;
+    state.program = choice;
+    view = 'lesson';
+    scrollTo(0, 0);
+  },
   reset: () => {
-    state = { ...EMPTY, lesson: state.lesson };
+    state = { ...EMPTY, program: state.program, lesson: state.lesson };
     view = 'lesson';
     $('search').value = '';
     $('lookup').value = '';
@@ -176,7 +214,7 @@ document.addEventListener('click', e => {
   if (el.dataset.do === 'copy') { copy(el); return; }
   if (el.dataset.do === 'update') { update(el); return; }
   const { do: action, id } = el.dataset;
-  const restore = action === 'view' || action === 'reset' ? null : keepPlace(el);
+  const restore = ['view', 'reset', 'open'].includes(action) ? null : keepPlace(el);
   actions[action](id);
   render();
   restore?.();
