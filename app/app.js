@@ -28,6 +28,8 @@ function render() {
   $('lesson-view').hidden = view !== 'lesson';
   $('codes-view').hidden = view !== 'codes';
   $('lookup-view').hidden = view !== 'lookup';
+  $('nav-generate').ariaCurrent = view === 'lookup' ? null : 'page';
+  $('nav-lookup').ariaCurrent = view === 'lookup' ? 'page' : null;
   if (view === 'lesson') renderLesson();
   if (view === 'codes') renderCodes(result);
   if (view === 'lookup') renderLookup();
@@ -57,7 +59,7 @@ function searchResults(query) {
   // Only the corrected text is shown: it is built from known words, never from raw input.
   if (html) return (r.corrected ? `<p class="note">No exact result. Showing: <b>${r.corrected}</b></p>` : '') + html;
   return `<p class="note">Nothing found. ${state.lesson === 'solo' ? 'With Solo flight, only the solo activities are searched.' : 'Try another word.'}
-    ${/61\s?\.|pa\s?\./i.test(query) ? 'For a whole logbook entry, use Look up logbook codes.' : ''}</p>`;
+    ${/61\s?\.|pa\s?\./i.test(query) ? 'For a whole logbook entry, use Look up code.' : ''}</p>`;
 }
 
 function renderCodes(r) {

@@ -46,7 +46,7 @@ Update button when they differ.
 12. 61.87(d) codes appear only with the lesson type pre-solo, not in the line and not as a suggestion otherwise.
 13. A specific code always replaces the general one in the logbook line: 61.109(a)(2) for night replaces 61.109(a), and
     61.87(d) replaces 61.87(c).
-14. "Look up logbook codes" shows the topics for a pasted code or entry. It only informs and never changes the lesson.
+14. "Look up code" shows the topics for a pasted code or entry. It only informs and never changes the lesson.
     61.87(c) is only in this look-up (see 13).
 
 ## Sources
