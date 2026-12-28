@@ -11,10 +11,21 @@ The app stores no student data; only the current ticks are kept, on the device i
 - `app/lookup.js`: the reverse, from pasted codes to the topics that go with them
 - `app/app.js`, `index.html`, `style.css`: the screens
 - `app/sw.js`: makes the app work offline. Add every new app file to its list (a test checks this)
-- `test/`: `npm test`. The instructor's real entries are test cases and must always match exactly
+- `test/`: `npm test`. The instructor's real entries are test cases and must always match exactly (without 61.93(e), see
+  decision 10). `python test/phone.py [address]` checks the screens in Edge at phone size, also offline
+- `local/`: not in Git. `acs6c.txt` is the text of the ACS, to look up codes
 - `npm start`: runs the app on http://localhost:4173
 - `.github/workflows/pages.yml`: every push to `main` runs the tests and publishes `app/` to GitHub Pages.
   The repository is public: no names, email addresses or student data in files or commits
+
+## Working method
+
+Public app: https://glbrignola.github.io/logbook-codes/
+
+1. Change the app; add or update tests. New or changed codes: check the source first.
+2. `npm test`, and `test/phone.py` on the local app. Look at a screenshot when a screen changed (320 px wide must fit).
+3. Commit and push to `main`: this publishes the next version. Put `[skip ci]` in the message when only notes changed.
+4. Wait for the run (`gh run list`), then `python test/phone.py https://glbrignola.github.io/logbook-codes/`.
 
 ## Version
 
@@ -63,3 +74,10 @@ Never add a code from memory: check it against the source and update `CHECKED` i
 - All activities without `confirmed: true` in `data.js` are a draft
 - All situations in `data.js` are a draft
 - Medical topics (hypoxia, disorientation, fitness to fly) give 61.105(b)(12), the closest line; the regulation has none for them
+
+## Open
+
+- The instructor still has to review the 65 activities without `confirmed: true` (postponed). Give them as one list with
+  their codes; then set `confirmed: true`, or correct the codes, and publish
+- Not in the app: 61.87(b) (pre-solo knowledge test), endorsements, Part 91, and the Instrument and Commercial ratings
+  (starting points: 61.65, 61.125, 61.127, 61.129). Not asked for yet
