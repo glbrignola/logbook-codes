@@ -14,6 +14,7 @@ with sync_playwright() as p:
     opt=lambda n:g.locator('.option',has_text=n).first.click()
     bar=lambda:(g.locator('.chosen').inner_text(),g.locator('#bar .primary').is_enabled())
     print('start',bar());opt('Rotorcraft');opt('Gyroplane');print('gyroplane',bar(),'instrument options',g.locator('.option',has_text='Instrument rating').count())
+    opt('Glider');print('glider',bar(),g.locator('#start-view h2').all_inner_texts());opt('Weight-shift')
     g.set_viewport_size({'width':320,'height':640});print('start fits 320',g.evaluate('document.documentElement.scrollWidth<=innerWidth'));g.set_viewport_size({'width':375,'height':812})
     opt('Airplane');opt('Single-engine land');opt('Private Pilot');g.get_by_role('button',name='Continue').click()
     g.reload();print('remembered',g.locator('#program').inner_text(),'| lesson shown',g.locator('#lesson-view').is_visible())

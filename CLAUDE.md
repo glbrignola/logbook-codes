@@ -63,8 +63,12 @@ Update button when they differ.
 15. The start page chooses category (61.5(b)(1)), class (61.5(b)(2-4)) and training: Private (subpart E), Commercial
     (subpart F), Instrument (61.65) or Additional training (61.31). What is not built is shown as "Not available yet" and
     cannot be opened. The app remembers the choice; Change in the upper bar opens the page again and keeps the ticks.
-    Facts for later: the instrument rating is per category, not per class, and does not exist for gyroplanes. 61.31(e,f,i)
-    are for airplanes only, (j) for gliders only, and (m) holds exceptions, not training. Single-engine land and sea
+    All seven categories of 61.5(b) are listed. Rocket is not one of them. Glider and powered-lift have no classes, so the
+    class step is skipped. The instrument rating exists only for airplane, helicopter and powered-lift; subpart F has
+    nothing for powered parachute and weight-shift-control. 61.31(e,f,i) are for airplanes only, (j) for gliders only,
+    and (m) holds exceptions, not training.
+    Facts for later: technically advanced airplane needs no 61.31 training, it counts for Commercial (61.129(a)(3)(ii)
+    and (j)). Single-engine land and sea
     share 61.109(a) and 61.129(a); multiengine is (b), helicopter (c), gyroplane (d).
 
 ## Sources

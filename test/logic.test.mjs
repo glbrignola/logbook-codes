@@ -360,3 +360,22 @@ test('start page: changing a level keeps the lower levels that still exist', () 
   assert.equal(changeProgram('airplane/amel/commercial', 'category', 'rotorcraft'), 'rotorcraft/helicopter/commercial');
   assert.equal(changeProgram('rotorcraft/helicopter/instrument', 'class', 'gyroplane'), 'rotorcraft/gyroplane/private');
 });
+
+test('start page: the categories and classes are those of 61.5(b)', () => {
+  assert.deepEqual(CATEGORIES.map(c => [c.label, ...c.classes.map(k => k.label).filter(Boolean)]), [
+    ['Airplane', 'Single-engine land', 'Multiengine land', 'Single-engine sea', 'Multiengine sea'],
+    ['Rotorcraft', 'Helicopter', 'Gyroplane'],
+    ['Glider'],
+    ['Lighter-than-air', 'Airship', 'Balloon'],
+    ['Powered-lift'],
+    ['Powered parachute', 'Land', 'Sea'],
+    ['Weight-shift-control aircraft', 'Land', 'Sea'],
+  ]);
+  assert.equal(readProgram('glider/none/private').title, 'Private Pilot, glider');
+});
+
+test('start page: instrument and commercial only where Part 61 has them', () => {
+  const having = id => CATEGORIES.filter(c => c.classes.some(k => trainingsFor(c, k).some(t => t.id === id))).map(c => c.id);
+  assert.deepEqual(having('instrument'), ['airplane', 'rotorcraft', 'poweredlift']);
+  assert.deepEqual(having('commercial'), ['airplane', 'rotorcraft', 'glider', 'lta', 'poweredlift']);
+});

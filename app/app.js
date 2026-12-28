@@ -52,8 +52,8 @@ function renderStart() {
     <button type="button" class="option" data-do="choose" data-id="${level}:${item.id}" aria-pressed="${on}"><span><b>${item.label}</b>${extra}</span></button>`;
   const step = (title, note, options, kind = '') => `<section><h2>${title}</h2>${note}<div class="options ${kind}">${options}</div></section>`;
   $('start-view').innerHTML = step('1. Category', '', CATEGORIES.map(c => option('category', c, c === category)).join(''))
-    + step('2. Class', '', category.classes.map(c => option('class', c, c === cls)).join(''))
-    + step('3. Training', '', trainingsFor(category, cls).map(t => option('training', t, t.id === training.id,
+    + (cls.label ? step('2. Class', '', category.classes.map(c => option('class', c, c === cls)).join('')) : '')
+    + step(`${cls.label ? 3 : 2}. Training`, '', trainingsFor(category, cls).map(t => option('training', t, t.id === training.id,
       `<small>${t.ref}${t.text ? `<br>${t.text}` : ''}</small>${t.built ? '' : '<i>Not available yet</i>'}`)).join(''), 'rows');
 }
 
