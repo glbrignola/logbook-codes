@@ -133,7 +133,7 @@ function renderLookup() {
 
 function renderBar(r) {
   if (view !== 'lesson') {
-    $('bar').innerHTML = '<button type="button" class="primary" data-do="view" data-id="lesson">Back to lesson</button>';
+    $('bar').innerHTML = '<button type="button" class="primary" data-do="view" data-id="lesson">Back to home</button>';
     return;
   }
   const empty = !r.codes.length;
