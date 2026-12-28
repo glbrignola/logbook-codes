@@ -42,6 +42,7 @@ Update button when they differ.
    them without 61.93(e). "Training for solo cross-country" offers all twelve 61.93(e) codes.
 11. The main screen shows only the topics that represent Part 61. Detailed subjects (`searchOnly` in `data.js`, e.g.
    magnetos) and situations appear with the search. A ticked subject stays on the main screen under "Added with search".
+12. 61.87(d) codes appear only with the lesson type pre-solo, not in the line and not as a suggestion otherwise.
 
 ## Sources
 
@@ -56,6 +57,5 @@ Never add a code from memory: check it against the source and update `CHECKED` i
 
 - All activities without `confirmed: true` in `data.js` are a draft
 - All situations in `data.js` are a draft
-- After solo, the 61.87(d) codes are dropped
 - A specific experience code, such as 61.109(a)(2) for night, replaces the general 61.109(a)
 - Medical topics (hypoxia, disorientation, fitness to fly) give 61.105(b)(12), the closest line; the regulation has none for them
