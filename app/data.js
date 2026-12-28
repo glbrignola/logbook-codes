@@ -131,6 +131,7 @@ export const ACS = {
   'PA.I.H.K2': 'Regulations on alcohol and drugs',
   'PA.I.H.K3': 'Effects of alcohol, drugs and over-the-counter medications',
   'PA.II.A': 'Preflight assessment',
+  'PA.II.B': 'Flight deck management',
   'PA.II.B.K1': 'Passenger briefing requirements',
   'PA.II.B.K2': 'Use of appropriate checklists',
   'PA.II.C': 'Engine starting',

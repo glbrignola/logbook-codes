@@ -57,6 +57,7 @@ function searchResults(query) {
     + (r.related.length ? chipSection(`Related to: ${r.situations[0].title}`, r.related, '<p class="note">Tick only what was really done.</p>') : '')
     + chipSection('Other matches', r.other, '<p class="note">Found in the meaning of the codes.</p>');
   // Only the corrected text is shown: it is built from known words, never from raw input.
+  if (html && r.task) return `<p class="note">This detailed code is not listed separately. Showing: <b>${r.task}</b></p>${html}`;
   if (html) return (r.corrected ? `<p class="note">No exact result. Showing: <b>${r.corrected}</b></p>` : '') + html;
   return `<p class="note">Nothing found. ${state.lesson === 'solo' ? 'With Solo flight, only the solo activities are searched.' : 'Try another word.'}
     ${/61\s?\.|pa\s?\./i.test(query) ? 'For a whole logbook entry, use Look up code.' : ''}</p>`;

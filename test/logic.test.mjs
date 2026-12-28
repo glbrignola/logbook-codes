@@ -312,3 +312,32 @@ test('look up: one unknown paragraph does not hide the others', () => {
   assert.deepEqual(r.codes.map(c => c.code), ['61.87(d)(3)', '61.105(b)(8)', '61.109(a)(2)']);
   assert.deepEqual(r.unknown, ['61.87(b)', '61.105(a)', '61.109(b)(1)']);
 });
+
+test('ACS codes: every code works in the search and in the look up', () => {
+  const acsLabels = code => all.filter(a => a.acs.some(own => own === code || own.startsWith(`${code}.`))).map(a => a.label);
+  for (const code of Object.keys(ACS)) {
+    const [seen] = lookUp(code).codes;
+    assert.equal(seen.text, ACS[code]);
+    assert.deepEqual(seen.topics, acsLabels(code), code);
+    assert.ok(seen.topics.length, code);
+    const inLesson = [...find(code).matches, ...find(code, 'solo').matches].map(a => a.label);
+    for (const label of seen.topics) assert.ok(inLesson.includes(label), `${code} ${label}`);
+  }
+});
+
+test('ACS codes: a detailed code that is not listed gives its task', () => {
+  for (const text of ['PA.IV.B.K3', 'pa.iv.b.k3', 'PA IV B K3', 'PA.IV.B.S12']) {
+    const r = find(text);
+    assert.equal(r.task, 'PA.IV.B', text);
+    assert.deepEqual(labels(r.matches), labels(find('PA.IV.B').matches), text);
+    const seen = lookUp(text);
+    assert.equal(seen.codes[0].text, 'Part of PA.IV.B, Normal approach and landing', text);
+    assert.deepEqual([seen.codes.length, seen.unknown], [1, []], text);
+    assert.ok(seen.codes[0].topics.includes('Landings'), text);
+  }
+  assert.equal(find('PA.VI.B.K1').task, undefined);
+  assert.deepEqual(labels(find('PA VI B K1').matches), ['VOR navigation']);
+  assert.deepEqual(lookUp('PA.IV.B, PA.IV.B.K3; PA.X.A.K1').codes.map(c => c.code), ['PA.IV.B', 'PA.IV.B.K3']);
+  assert.deepEqual(lookUp('PA.X.A.K1').unknown, ['PA.X.A.K1']);
+  for (const text of ['PA.X.A.K1', 'PA.']) assert.equal(find(text).task, undefined, text);
+});

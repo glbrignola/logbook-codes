@@ -1,5 +1,5 @@
 import { FAMILIES, GROUND, FLIGHT, SOLO, ACS } from './data.js';
-import { FAMILY_KEYS, describe, sortCodes } from './logic.js';
+import { FAMILY_KEYS, acsTask, describe, sortCodes } from './logic.js';
 
 const ACTIVITIES = [...GROUND, ...[...FLIGHT, ...SOLO].flatMap(g => g.items)];
 
@@ -18,7 +18,7 @@ export function lookUp(text) {
   }));
   return {
     codes: [...codes, ...acs.map(code => ({
-      key: code, code, text: ACS[code], maybe: [], topics: labels(a => a.acs.some(own => own === code || own.startsWith(`${code}.`))),
+      key: code, code, maybe: [], text: ACS[code] || `Part of ${acsTask(code)}, ${ACS[acsTask(code)]}`, topics: withAcs(ACS[code] ? code : acsTask(code)),
     }))],
     fits: keys.length > 1 ? fitting(new Set(keys)) : [],
     unknown,
@@ -26,6 +26,7 @@ export function lookUp(text) {
 }
 
 const labels = test => ACTIVITIES.filter(test).map(a => a.label);
+const withAcs = code => labels(a => a.acs.some(own => own === code || own.startsWith(`${code}.`)));
 const has = (source, { family, item }) => (source?.[family] || []).some(i => String(i) === item);
 
 function fitting(entry) {
@@ -51,10 +52,10 @@ function readCodes(input) {
   const keys = new Set();
   const acs = new Set();
   const unknown = new Set();
-  for (const [code] of text.matchAll(/\bpa\s?\.\s?[ivx]+\.[a-z]\b(?:\.[krs]\d+[a-z]?)?/g)) {
-    const [area, ...rest] = code.replace(/\s/g, '').split('.').slice(1);
+  for (const [code] of text.matchAll(/\bpa[\s.]+[ivx]+[\s.]+[a-z]\b(?:[\s.]+[krs]\d+[a-z]?\b)?/g)) {
+    const [area, ...rest] = code.split(/[\s.]+/).slice(1);
     const wanted = ['PA', area.toUpperCase(), rest[0].toUpperCase(), ...rest.slice(1).map(r => r[0].toUpperCase() + r.slice(1))].join('.');
-    (ACS[wanted] ? acs : unknown).add(wanted);
+    (ACS[wanted] || acsTask(wanted) ? acs : unknown).add(wanted);
   }
   for (const [, number, rest] of text.matchAll(/\b61\s?\.\s?(\d+)((?:(?!\b61\s?\.\s?\d|\bpa\s?\.)[^])*)/g)) {
     const section = `61.${number}`;

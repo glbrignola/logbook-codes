@@ -90,6 +90,12 @@ function byAcs(a, b) {
   return ROMAN.indexOf(areaA) - ROMAN.indexOf(areaB) || restA.join('.').localeCompare(restB.join('.'));
 }
 
+// The app lists only some detailed ACS codes. Any other one, such as PA.IV.B.K3, belongs to its task PA.IV.B.
+export function acsTask(code) {
+  const task = code.toUpperCase().match(/^(PA\.[IVX]+\.[A-Z])\./)?.[1];
+  return ACS[task] ? task : null;
+}
+
 const SMALL_WORDS = ['a', 'an', 'and', 'at', 'in', 'of', 'on', 'or', 'the', 'to', 'with'];
 const split = text => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
@@ -153,10 +159,14 @@ function search(query, lesson) {
   const found = new Set();
   const take = test => all.filter(a => !found.has(a) && test(a)).map(a => (found.add(a), a));
 
-  const typedCode = query.toLowerCase().replace(/\s/g, '');
+  // An ACS code may be typed with spaces: "PA IV B".
+  const typedCode = query.toLowerCase().trim().replace(/^pa[\s.]+(?=[ivx]+(?:[\s.]|$))/, 'pa.').replace(/^pa\..*/, c => c.replace(/[\s.]+/g, '.')).replace(/\s/g, '');
   if (/^(61|pa\.)/.test(typedCode)) {
-    const wanted = expandCode(typedCode);
-    return { matches: take(a => [...meanings(a, lesson), ...soloXcCodes(a)].some(m => wanted.some(w => m.code.startsWith(w)))), situations: [], related: [], other: [] };
+    const withCode = wanted => take(a => [...meanings(a, lesson), ...soloXcCodes(a)].some(m => wanted.some(w => m.code.startsWith(w))));
+    const matches = withCode(expandCode(typedCode));
+    const task = matches.length ? null : acsTask(typedCode);
+    const rest = { situations: [], related: [], other: [] };
+    return task ? { matches: withCode([task.toLowerCase()]), ...rest, task } : { matches, ...rest };
   }
 
   const typed = split(query);
