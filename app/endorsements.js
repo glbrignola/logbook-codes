@@ -81,7 +81,7 @@ export const ENDORSEMENTS = {
     ac: 'A.9', rule: '61.93(c)(1,2)', title: 'Solo cross-country, general',
     text: 'I certify that [First name, MI, Last name] has received the required solo cross-country training. I find they have met the applicable requirements of 14 CFR § 61.93 and are proficient to make solo cross-country flights in a [M/M] aircraft, [aircraft category].',
     conditions: ['I gave the cross-country training', 'Ground and flight training on the 12 subjects of 61.93(e) was received and logged', 'The student showed cross-country proficiency', 'The pre-solo maneuvers of 61.87 were accomplished in this or a similar make and model'],
-    valid: 'Only together with a current solo endorsement, and with A.10 for each flight.', record: SOLO_RECORD,
+    valid: 'Only together with a current solo endorsement, and with the endorsement for each flight (A.10).', record: SOLO_RECORD,
   },
   a10: {
     ac: 'A.10', rule: '61.93(c)(3)', title: 'Solo cross-country, each flight',
@@ -144,7 +144,8 @@ export const ENDORSEMENT_GROUPS = [
     { id: 'solo-25', title: 'Solo to another airport within 25 NM', words: 'nearby takeoffs landings', list: ['a8'] },
   ] },
   { group: 'Solo cross-country', items: [
-    { id: 'solo-xc', title: 'Solo cross-country', words: 'xc planning route', list: ['a9', 'a10'] },
+    { id: 'solo-xc', title: 'Solo cross-country, general', words: 'xc training', list: ['a9'] },
+    { id: 'solo-xc-flight', title: 'Solo cross-country, each flight', words: 'xc planning route weather', list: ['a10'] },
     { id: 'solo-50', title: 'Repeated flights within 50 NM', words: 'solo cross-country xc', list: ['a11'] },
   ] },
   { group: 'Class B', items: [

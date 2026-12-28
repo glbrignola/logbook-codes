@@ -420,7 +420,7 @@ test('endorsements: search by word, circular number and regulation', () => {
   assert.deepEqual(ids('A.6'), ['first-solo']);
   assert.deepEqual(ids('a1'), ['practical']);
   assert.deepEqual(ids('61.87(n)'), ['first-solo']);
-  assert.deepEqual(ids('61.93(c)'), ['solo-xc']);
-  assert.equal(ids('endorsements').length, 12);
+  assert.deepEqual(ids('61.93(c)'), ['solo-xc', 'solo-xc-flight']);
+  assert.equal(ids('endorsements').length, 13);
   for (const q of ['', 'a', 'magneto', '61.105']) assert.deepEqual(ids(q), []);
 });

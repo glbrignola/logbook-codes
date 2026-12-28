@@ -192,7 +192,7 @@ function renderEndorse() {
     </section>`;
   }).join('');
   const drafts = list.filter(id => !ENDORSEMENTS[id].confirmed).length;
-  $('endorse-view').innerHTML = `<h2>${title}</h2>
+  $('endorse-view').innerHTML = `${list.length === 1 && ENDORSEMENTS[list[0]].title === title ? '' : `<h2>${title}</h2>`}
     ${list.length > 1 ? `<p class="note">${list.length} endorsements go together here.</p>` : ''}
     ${model ? fieldInput(model) : ''}${cards}
     <section class="card">
