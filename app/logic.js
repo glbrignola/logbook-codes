@@ -1,4 +1,4 @@
-import { FAMILIES, GROUND, FLIGHT, SOLO, ACS, SITUATIONS } from './data.js';
+import { FAMILIES, GROUND, FLIGHT, SOLO, ACS, SITUATIONS, SOLO_XC_TRAINING } from './data.js';
 
 export const FAMILY_KEYS = Object.keys(FAMILIES);
 
@@ -15,6 +15,7 @@ export function buildResult({ lesson, picked, confirmed = [], removed = [], adde
   const extra = new Map();
   const put = (map, family, item, label) => {
     if (family === 'presolo' && lesson !== 'presolo') return;
+    if (family === 'soloxc' && !has.has(SOLO_XC_TRAINING)) return;
     const key = `${family}:${item}`;
     if (!map.has(key)) map.set(key, { key, family, item: String(item), from: [] });
     if (label && !map.get(key).from.includes(label)) map.get(key).from.push(label);
@@ -149,7 +150,7 @@ function search(query, lesson) {
   const typedCode = query.toLowerCase().replace(/\s/g, '');
   if (/^(61|pa\.)/.test(typedCode)) {
     const wanted = expandCode(typedCode);
-    return { matches: take(a => meanings(a, lesson).some(m => wanted.some(w => m.code.startsWith(w)))), situations: [], related: [], other: [] };
+    return { matches: take(a => [...meanings(a, lesson), ...soloXcCodes(a)].some(m => wanted.some(w => m.code.startsWith(w)))), situations: [], related: [], other: [] };
   }
 
   const typed = split(query);
@@ -175,10 +176,13 @@ function search(query, lesson) {
 }
 
 function meanings(a, lesson) {
-  const part61 = FAMILY_KEYS.filter(f => f !== 'presolo' || lesson === 'presolo')
+  const part61 = FAMILY_KEYS.filter(f => f !== 'soloxc' && (f !== 'presolo' || lesson === 'presolo'))
     .flatMap(family => (a[family] || []).map(item => describe({ family, item: String(item) })));
   return [...part61, ...a.acs.map(code => ({ code, text: ACS[code] }))].map(m => ({ code: m.code.toLowerCase(), text: m.text }));
 }
+
+// Only found by code: these codes count in one kind of lesson, so their meaning would give unrelated results.
+const soloXcCodes = a => [...(a.soloxc || []), ...(a.suggest?.soloxc || [])].map(item => ({ code: `${FAMILIES.soloxc.prefix}(${item})` }));
 
 // 61.87(d)(3,6) stands for 61.87(d)(3) and 61.87(d)(6).
 function expandCode(code) {

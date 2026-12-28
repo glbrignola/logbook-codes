@@ -151,6 +151,21 @@ test('the drafted ground and flight activities give their codes', () => {
   for (const [id, codes] of Object.entries(expected)) assert.equal(line({ lesson: 'presolo', picked: [id] }), codes, id);
 });
 
+test('solo cross-country training: 61.93(e) only counts when that training is ticked', () => {
+  const training = 'f-solo-xc-training';
+  const flight = ['f-vor', 'f-xw-landing', 'f-diversion', 'f-engine-out'];
+  assert.doesNotMatch(line({ lesson: 'postsolo', picked: flight }), /61\.93/);
+  const r = buildResult({ lesson: 'postsolo', picked: [training, ...flight] });
+  assert.equal(r.lines.join(', '), '61.93(e)(1,4,9,10), 61.105(b)(4,8), 61.107(b)(1)(iv,vii,x), 61.109(a)');
+  assert.deepEqual(codes(r.suggestions).filter(c => c.startsWith('61.93')), [2, 3, 5, 6, 7, 8, 11, 12].map(i => `61.93(e)(${i})`));
+  const alone = { lesson: 'postsolo', picked: [training] };
+  assert.equal(line(alone), '61.109(a)');
+  assert.equal(line({ ...alone, added: ['soloxc:3', 'soloxc:11'] }), '61.93(e)(3,11), 61.109(a)');
+  assert.equal(line({ lesson: 'presolo', picked: [training, 'f-landing'] }), '61.87(d)(3), 61.93(e)(10), 61.105(b)(8), 61.107(b)(1)(iv), 61.109(a)');
+  assert.equal(line({ lesson: 'solo', picked: [training, 'f-landing'] }), '');
+  assert.deepEqual(labels(find('61.93(e)(12)').matches), ['Instrument flying (hood)', 'Unusual attitudes', 'Training for solo cross-country']);
+});
+
 test('search: no unrelated activities or situations', () => {
   assert.deepEqual(find('stall').other, []);
   assert.ok(labels(find('stall').related).includes('Slow flight'));
