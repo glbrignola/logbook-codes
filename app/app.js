@@ -5,6 +5,8 @@ import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, train
 import {
   ENDORSEMENTS, ENDORSEMENT_GROUPS, ENDORSEMENTS_SOURCE, allConfirmed, fieldKey, fieldsOf, findSituation, searchEndorsements, textParts,
 } from './endorsements.js';
+import { CHECK_ITEMS, STAGES, dateStatus, stillNeeded } from './checklist.js';
+import { SOURCES, SOURCES_KEY, dayOf, handCheckDue, questionsFor, readChanges, showDate } from './sources.js';
 import { FAMILY_KEYS, buildResult, mainGroups, searchActivities } from './logic.js';
 
 const STORE = 'logbook-codes';
@@ -17,6 +19,13 @@ let view = isBuilt(state.program) ? 'lesson' : 'start';
 // The choice on the start page. It counts only after Continue.
 // The situation that is open on the Endorsements screen.
 let situation = null;
+let fromChecklist = false;
+// The checklist is about one student, so it is never saved.
+let stage = null;
+let seen = {};
+// Which used sections changed, per source. Null until it was checked once.
+let changes = null;
+let changesDay = null;
 let choice = isBuilt(state.program) ? state.program : DEFAULT_PROGRAM;
 
 function load() {
@@ -48,6 +57,9 @@ function render() {
   $('lookup-view').hidden = view !== 'lookup';
   $('endorse-view').hidden = view !== 'endorse';
   $('nav-generate').ariaCurrent = ['lesson', 'codes'].includes(view) ? 'page' : null;
+  $('checklist-view').hidden = view !== 'checklist';
+  $('sources-view').hidden = view !== 'sources';
+  $('nav-checklist').ariaCurrent = view === 'checklist' ? 'page' : null;
   $('nav-endorse').ariaCurrent = view === 'endorse' ? 'page' : null;
   $('nav-lookup').ariaCurrent = view === 'lookup' ? 'page' : null;
   if (view === 'start') renderStart();
@@ -55,6 +67,9 @@ function render() {
   if (view === 'codes') renderCodes(result);
   if (view === 'lookup') renderLookup();
   if (view === 'endorse') renderEndorse();
+  if (view === 'checklist') renderChecklist();
+  if (view === 'sources') renderSources();
+  renderSourceWarning();
   renderBar(result);
 }
 
@@ -207,6 +222,60 @@ function renderEndorse() {
     <button type="button" class="plain" data-do="endorseClear" data-id="all">Clear this endorsement</button>${source}`;
 }
 
+function renderChecklist() {
+  const now = STAGES.find(s => s.id === stage);
+  const today = dayOf(new Date());
+  const row = (id, group) => {
+    const item = CHECK_ITEMS[id];
+    const rules = item.ids.map(e => `${ENDORSEMENTS[e].ac} (${ENDORSEMENTS[e].rule})`).join(', ');
+    const status = dateStatus(id, seen[id]?.date, today);
+    const date = item.date && seen[id] && group !== 'earlier' ? `<label class="field">${item.date}
+      <input type="date" data-date="${id}" data-id="date-${id}" value="${seen[id].date || ''}" max="${today}"></label>
+      <p class="note ${status.ok ? '' : 'draft'}">${status.ok ? status.text : `<b>${status.text}</b>`}</p>` : '';
+    return `<div class="item">${check('seen', id, Boolean(seen[id]), `<b>${(group === 'earlier' && item.earlier) || item.title}</b><small>${rules}</small><small>${item.note}</small>`)}
+      <button type="button" class="plain" data-do="openText" data-id="${now.open?.[id] || item.open}" aria-label="Text: ${item.title}">Text</button>${date}</div>`;
+  };
+  const card = (title, note, group) => (now[group].length ? `<section class="card"><h2>${title}</h2><p class="note">${note}</p>${now[group].map(id => row(id, group)).join('')}</section>` : '');
+  const missing = now ? stillNeeded(now, seen, today) : [];
+  $('checklist-view').innerHTML = `<h2>Endorsement checklist</h2>
+    <p class="note">Choose the stage of the student. Tick what you find in the logbook.</p>
+    <div class="chips">${STAGES.map(s => `<button type="button" class="chip" data-do="stage" data-id="${s.id}" aria-pressed="${s === now}">${s.title}</button>`).join('')}</div>
+    ${now ? `<section class="card summary ${missing.length ? 'attention' : ''}" role="status"><h2>${missing.length ? `Still needed: ${missing.length}` : 'All endorsements of this stage found'}</h2>
+      ${missing.length ? `<p>${missing.map(id => CHECK_ITEMS[id].title).join(' · ')}</p>` : '<p class="note">Look below for what only applies sometimes.</p>'}</section>
+    ${card('Needed now', 'Must be in the logbook at this stage.', 'need')}
+    ${card('Only if it applies', 'Not counted above.', 'maybe')}
+    ${card('From earlier stages', 'Should already be in the logbook. These may be older.', 'earlier')}
+    <p class="note draft"><b>Not reviewed by an instructor yet.</b></p>
+    <button type="button" class="plain" data-do="nextStudent" data-id="all">Clear for the next student</button>
+    <p class="note">Nothing on this page is saved. The instructor decides whether the student is ready.</p>` : ''}`;
+}
+
+const changedSections = () => Object.values(changes || {}).flat();
+
+function renderSourceWarning() {
+  const today = dayOf(new Date());
+  const changed = changedSections();
+  $('sources').hidden = view === 'start';
+  $('sources').textContent = changed.length || SOURCES.some(s => handCheckDue(s, today)) ? 'Sources: check needed' : 'Sources';
+  $('changed').hidden = !changed.length || ['start', 'sources'].includes(view);
+  $('changed').textContent = `Regulation changed: ${changed.map(c => c.section).join(', ')}. Tap for details`;
+}
+
+function renderSources() {
+  const today = dayOf(new Date());
+  $('sources-view').innerHTML = `<h2>Sources</h2>
+    <p class="note">The documents and versions this app is made from. ${changesDay ? `Regulations checked for changes on ${showDate(changesDay)}.` : 'Not checked for changes yet: that needs a connection.'}</p>
+    ${SOURCES.map(s => {
+    const changed = changes?.[s.id] || [];
+    const due = handCheckDue(s, today);
+    const status = changed.length ? `<p class="draft"><b>Changed after this version:</b> ${changed.map(c => `${c.section} on ${showDate(c.date)}`).join(', ')}. The app may not have this yet. Read the section before you use its codes.</p>`
+      : due ? '<p class="draft"><b>Time to look for a new version.</b></p>'
+        : `<p>${s.byHand ? `Checked by hand on ${showDate(s.checked)}.` : changes ? 'No changes in the sections the app uses.' : ''}</p>`;
+    return `<section class="card ${changed.length || due ? 'attention' : ''}"><h2>${s.name}</h2><p>Used in the app: <b>${s.version}</b></p>${status}
+      ${s.note ? `<p class="note">${s.note}</p>` : ''}<p><a href="${s.link}" target="_blank" rel="noopener">Open the official page</a></p></section>`;
+  }).join('')}`;
+}
+
 const check = (action, id, on, text) =>
   `<label class="check"><input type="checkbox" data-do="${action}" data-id="${id}" ${on ? 'checked' : ''}><span>${text}</span></label>`;
 
@@ -237,7 +306,7 @@ function renderBar(r) {
     return;
   }
   if (view === 'endorse' && situation) {
-    $('bar').innerHTML = '<button type="button" class="primary" data-do="view" data-id="endorse">All endorsements</button>';
+    $('bar').innerHTML = `<button type="button" class="primary" data-do="view" data-id="${fromChecklist ? 'checklist' : 'endorse'}">${fromChecklist ? 'Back to checklist' : 'All endorsements'}</button>`;
     return;
   }
   if (view !== 'lesson') {
@@ -268,6 +337,7 @@ const actions = {
   view: id => {
     view = id;
     situation = null;
+    fromChecklist = false;
     if (id === 'start') choice = state.program;
     scrollTo(0, 0);
   },
@@ -276,6 +346,16 @@ const actions = {
     if (!isBuilt(choice)) return;
     state.program = choice;
     view = 'lesson';
+    scrollTo(0, 0);
+  },
+  stage: id => { stage = id; },
+  seen: id => { if (seen[id]) delete seen[id]; else seen[id] = {}; },
+  openText: id => {
+    actions.endorse(id);
+    fromChecklist = true;
+  },
+  nextStudent: () => {
+    seen = {};
     scrollTo(0, 0);
   },
   endorse: id => {
@@ -312,7 +392,7 @@ document.addEventListener('click', e => {
   if (el.dataset.do === 'copy') { copy(el); return; }
   if (el.dataset.do === 'update') { update(el); return; }
   const { do: action, id } = el.dataset;
-  const restore = ['view', 'reset', 'open', 'endorse', 'endorseClear'].includes(action) ? null : keepPlace(el);
+  const restore = ['view', 'reset', 'open', 'endorse', 'endorseClear', 'openText', 'nextStudent'].includes(action) ? null : keepPlace(el);
   actions[action](id);
   render();
   restore?.();
@@ -357,6 +437,38 @@ $('endorse-view').addEventListener('input', e => {
   });
 });
 
+$('checklist-view').addEventListener('change', e => {
+  const id = e.target.dataset.date;
+  if (!id || !seen[id]) return;
+  const restore = keepPlace(e.target);
+  seen[id].date = e.target.value;
+  render();
+  restore();
+});
+
+// Asks the public eCFR service once a day whether a used section changed. Nothing about the lesson is sent.
+async function checkSources() {
+  const today = dayOf(new Date());
+  try {
+    const saved = JSON.parse(localStorage.getItem(`${STORE}-sources`));
+    if (saved?.key === SOURCES_KEY) ({ changes, day: changesDay } = saved);
+  } catch { /* nothing saved: check again */ }
+  if (changesDay !== today) {
+    try {
+      const answers = await Promise.all(questionsFor().map(async url => {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`eCFR answered ${response.status}`);
+        return response.json();
+      }));
+      changes = readChanges(answers);
+      changesDay = today;
+      localStorage.setItem(`${STORE}-sources`, JSON.stringify({ key: SOURCES_KEY, changes, day: today }));
+    } catch { /* offline: the last result stays, with its date */ }
+  }
+  renderSourceWarning();
+  if (view === 'sources') renderSources();
+}
+
 async function checkVersion() {
   let status = 'latest version';
   try {
@@ -398,5 +510,6 @@ render();
 $('version').textContent = `Version ${VERSION}`;
 navigator.serviceWorker?.register('sw.js');
 checkVersion();
+checkSources();
 // An installed app often stays open in the background for days.
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkVersion(); checkSources(); } });

@@ -9,6 +9,8 @@ The app stores no student data; only the current ticks and the details of the fl
 - `app/data.js`: the codes, their descriptions, and which activity gives which codes
 - `app/programs.js`: the choices on the start page (category, class, training) and which of them are built
 - `app/endorsements.js`: the endorsements, their conditions and their search
+- `app/checklist.js`: which endorsements a student should have at each stage, and until when they are valid
+- `app/sources.js`: the documents and versions behind the app, and the check for changes
 - `app/logic.js`: builds the logbook line; no screen code
 - `app/lookup.js`: the reverse, from pasted codes to the topics that go with them
 - `app/app.js`, `index.html`, `style.css`: the screens
@@ -76,6 +78,11 @@ Update button when they differ.
     when every condition is confirmed; the conditions start unticked each time a situation is opened. "Clear this
     endorsement" empties every field, also the aircraft.
 17. Student name, document number and signature are always blank lines in an endorsement, never a field.
+18. The Checklist shows per training stage which endorsements are needed now, only sometimes, or from earlier stages. It is
+    about one student, so nothing on it is saved, not even the dates. It never says that a student is ready.
+19. The app asks the public eCFR service once a day whether a section it uses changed after the version in `sources.js`, and
+    shows a warning. 61.14 names the valid ACS edition, so it stands for the ACS. The FAA site refuses automated reading, so
+    the circular is checked by hand; after 90 days the app says so.
 
 ## Sources
 
@@ -86,12 +93,14 @@ Update button when they differ.
 - Endorsements: AC 61-65K, 14 November 2025 (it replaced J, and J replaced H). The PDF and `ac61-65k.txt` are in `local/`;
   a test compares the texts and is skipped where that file is missing. A new revision has to be downloaded by hand
 
-Never add a code from memory: check it against the source and update `CHECKED` in `data.js`.
+Never add a code from memory: check it against the source and update `CHECKED` in `data.js` and `since` or `checked` in
+`sources.js`. When a warning appears: compare the changed section with the app, correct the app, then set the new date.
 
 ## To confirm with the instructor
 
 - All activities without `confirmed: true` in `data.js` are a draft
 - All situations in `data.js` are a draft
+- The stages in `checklist.js` are a draft
 - All 17 endorsements and their conditions are a draft (`confirmed: true` in `endorsements.js` after the review)
 - Medical topics (hypoxia, disorientation, fitness to fly) give 61.105(b)(12), the closest line; the regulation has none for them
 

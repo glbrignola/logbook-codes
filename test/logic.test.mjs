@@ -4,8 +4,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { buildResult, mainGroups, searchActivities } from '../app/logic.js';
 import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, trainingsFor } from '../app/programs.js';
 import { ENDORSEMENTS, ENDORSEMENT_GROUPS, allConfirmed, fieldsOf, searchEndorsements, textParts } from '../app/endorsements.js';
+import { CHECK_ITEMS, STAGES, dateStatus, lastDay, stillNeeded } from '../app/checklist.js';
+import { SOURCES, handCheckDue, questionsFor, readChanges, showDate } from '../app/sources.js';
 import { lookUp } from '../app/lookup.js';
-import { FAMILIES, GROUND, FLIGHT, SOLO, ACS, SITUATIONS } from '../app/data.js';
+import { FAMILIES, GROUND, FLIGHT, SOLO, ACS, SITUATIONS, CHECKED } from '../app/data.js';
 
 const line = input => buildResult(input).lines.join(', ');
 // The instructor wrote the example entries before 61.93(e) was added; the rest of the line must stay the same.
@@ -423,4 +425,61 @@ test('endorsements: search by word, circular number and regulation', () => {
   assert.deepEqual(ids('61.93(c)'), ['solo-xc', 'solo-xc-flight']);
   assert.equal(ids('endorsements').length, 13);
   for (const q of ['', 'a', 'magneto', '61.105']) assert.deepEqual(ids(q), []);
+});
+
+test('checklist: every endorsement is in it, and every item opens a situation that holds it', () => {
+  const items = Object.entries(CHECK_ITEMS);
+  assert.deepEqual(items.flatMap(([, i]) => i.ids).sort(), Object.keys(ENDORSEMENTS).sort());
+  const situation = id => ENDORSEMENT_GROUPS.flatMap(g => g.items).find(s => s.id === id);
+  for (const [id, i] of items) assert.ok(situation(i.open).list.some(e => i.ids.includes(e)), id);
+  for (const s of STAGES) {
+    const used = [...s.need, ...s.maybe, ...s.earlier];
+    assert.equal(new Set(used).size, used.length, s.id);
+    for (const id of used) assert.ok(CHECK_ITEMS[id], id);
+    for (const [id, open] of Object.entries(s.open || {})) assert.ok(situation(open).list.some(e => CHECK_ITEMS[id].ids.includes(e)));
+  }
+});
+
+test('checklist: 90 days and 2 calendar months', () => {
+  assert.equal(lastDay('solo', '2026-12-01'), '2027-03-01');
+  assert.equal(lastDay('prerequisites', '2026-12-15'), '2027-02-28');
+  assert.ok(dateStatus('solo', '2026-12-01', '2027-03-01').ok);
+  assert.ok(!dateStatus('solo', '2026-12-01', '2027-03-02').ok);
+  assert.ok(!dateStatus('solo', '2027-01-01', '2026-12-28').ok);
+});
+
+test('checklist: what is still needed', () => {
+  const xc = STAGES.find(s => s.id === 'xc');
+  const today = '2026-12-28';
+  assert.deepEqual(stillNeeded(xc, { solo: { date: '2026-12-01' }, citizenship: {} }, today), ['xc', 'xcflight', 'pretest', 'pretraining']);
+  assert.ok(stillNeeded(xc, { solo: { date: '2026-09-01' } }, today).includes('solo'));
+  assert.ok(!stillNeeded(xc, { repeat: {} }, today).includes('xcflight'));
+  const practical = STAGES.find(s => s.id === 'practical');
+  assert.ok(!stillNeeded(practical, { solo: { date: '2026-01-01' } }, today).includes('solo'), 'an old solo endorsement is fine for the practical test');
+});
+
+test('sources: every regulation the app cites is watched, and the versions agree', () => {
+  const watched = SOURCES.flatMap(s => s.ecfr?.sections || []);
+  const cited = [...Object.values(FAMILIES).map(f => f.prefix), ...Object.values(ENDORSEMENTS).map(e => e.rule),
+    ...CATEGORIES.map(c => c.additional.ref), '61.65'].map(r => r.match(/(61|1552)\.\d+/)[0]);
+  for (const section of cited) assert.ok(watched.includes(section), section);
+  const part61 = SOURCES.find(s => s.id === 'part61');
+  assert.ok(part61.version.endsWith(CHECKED.part61));
+  assert.equal(showDate(part61.since), CHECKED.part61.replace('December', 'Dec'));
+  assert.equal(SOURCES.find(s => s.id === 'acs').version, CHECKED.acs);
+});
+
+test('sources: only later changes in used sections give a warning', () => {
+  const v = (identifier, issue_date, title = '14') => ({ identifier, issue_date, title });
+  const changes = readChanges([{ content_versions: [v('61.87', '2027-01-05'), v('61.87', '2027-02-05'), v('61.411', '2027-01-05'), v('61.93', '2026-12-22'), v('61.14', '2027-03-01')] },
+    { content_versions: [v('1552.7', '2027-01-09', '49')] }]);
+  assert.deepEqual(changes, { part61: [{ section: '61.87', date: '2027-02-05' }], acs: [{ section: '61.14', date: '2027-03-01' }], tsa: [{ section: '1552.7', date: '2027-01-09' }] });
+  assert.equal(questionsFor().length, 2);
+  assert.match(questionsFor()[0], /title-14\.json\?part=61&issue_date%5Bgte%5D=2026-12-23$/);
+});
+
+test('sources: the circular has to be checked by hand every 90 days', () => {
+  const circular = SOURCES.find(s => s.byHand);
+  assert.ok(!handCheckDue(circular, '2027-03-28'));
+  assert.ok(handCheckDue(circular, '2027-03-29'));
 });

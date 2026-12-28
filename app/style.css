@@ -27,7 +27,7 @@ nav button { flex: 1 1 auto; min-height: 44px; }
 nav .plain { padding: 8px 6px; }
 nav [aria-current] { background: var(--on-brand); color: #12355b; font-weight: 700; }
 header p { margin: 0; font-size: 14px; opacity: .85; }
-#update { display: block; position: sticky; top: 0; z-index: 1; width: 100%; min-height: 48px; padding: 10px 16px; border: 0; background: #ffd479; color: #16202b; font-weight: 700; }
+#update, #changed { display: block; position: sticky; top: 0; z-index: 1; width: 100%; min-height: 48px; padding: 10px 16px; border: 0; background: #ffd479; color: #16202b; font-weight: 700; }
 h2 { font-size: 17px; margin: 0 0 8px; }
 .head h2 { margin: 0; }
 h3 { font-size: 14px; font-weight: 600; color: var(--soft); margin: 0; }
@@ -98,3 +98,10 @@ footer > * { max-width: 608px; margin-inline: auto; display: block; }
 .filled { border-bottom: 1px dotted currentColor; }
 .field { display: block; margin: 10px 0 14px; font-size: 14px; color: var(--soft); }
 .field input { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; font-size: 17px; color: var(--text); border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.status { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
+#sources { min-height: 32px; padding: 4px 0; border: 0; background: none; font-size: 14px; font-weight: 700; text-decoration: underline; }
+a { color: var(--accent); }
+.summary { margin-top: 18px; }
+.summary p { margin: 0; }
+.item { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; align-items: center; border-top: 1px solid var(--line); }
+.item .field, .item > .note { grid-column: 1 / -1; margin: 0 0 8px 34px; }

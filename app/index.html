@@ -17,15 +17,17 @@
       <h1>Logbook Codes</h1>
       <p id="tagline">Part 61 codes for flight instructors</p>
       <button type="button" id="program" data-do="view" data-id="start" hidden></button>
-      <p id="version" role="status"></p>
+      <div class="status"><p id="version" role="status"></p><button type="button" id="sources" data-do="view" data-id="sources" hidden>Sources</button></div>
     </div>
     <nav id="nav" hidden>
       <button type="button" class="plain" id="nav-generate" data-do="reset">Generate new code</button>
       <button type="button" class="plain" id="nav-lookup" data-do="view" data-id="lookup">Look up code</button>
       <button type="button" class="plain" id="nav-endorse" data-do="view" data-id="endorse">Endorsements</button>
+      <button type="button" class="plain" id="nav-checklist" data-do="view" data-id="checklist">Checklist</button>
     </nav>
   </header>
   <button type="button" id="update" data-do="update" hidden></button>
+  <button type="button" id="changed" data-do="view" data-id="sources" hidden></button>
 
   <main id="start-view" hidden></main>
 
@@ -51,6 +53,10 @@
   <main id="codes-view" hidden></main>
 
   <main id="endorse-view" hidden></main>
+
+  <main id="checklist-view" hidden></main>
+
+  <main id="sources-view" hidden></main>
 
   <footer id="bar"></footer>
   <script type="module" src="app.js"></script>
