@@ -73,12 +73,12 @@ function formatLines(codes) {
   });
 }
 
-const describe = c => {
+export const describe = c => {
   const f = FAMILIES[c.family];
   return { ...c, text: f.items[c.item], code: c.family === 'experience' ? f.prefix + c.item : `${f.prefix}(${c.item})` };
 };
 
-function sortCodes(codes) {
+export function sortCodes(codes) {
   const rank = c => FAMILY_KEYS.indexOf(c.family) * 100 + Object.keys(FAMILIES[c.family].items).indexOf(c.item);
   return codes.sort((a, b) => rank(a) - rank(b));
 }

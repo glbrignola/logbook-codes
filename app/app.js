@@ -1,5 +1,6 @@
 import { FAMILIES, SITUATIONS, CHECKED } from './data.js';
 import { VERSION } from './version.js';
+import { lookUp } from './lookup.js';
 import { FAMILY_KEYS, buildResult, mainGroups, searchActivities } from './logic.js';
 
 const STORE = 'logbook-codes';
@@ -26,7 +27,10 @@ function render() {
   const result = buildResult(state);
   $('lesson-view').hidden = view !== 'lesson';
   $('codes-view').hidden = view !== 'codes';
-  if (view === 'lesson') renderLesson(); else renderCodes(result);
+  $('lookup-view').hidden = view !== 'lookup';
+  if (view === 'lesson') renderLesson();
+  if (view === 'codes') renderCodes(result);
+  if (view === 'lookup') renderLookup();
   renderBar(result);
 }
 
@@ -52,7 +56,8 @@ function searchResults(query) {
     + chipSection('Other matches', r.other, '<p class="note">Found in the meaning of the codes.</p>');
   // Only the corrected text is shown: it is built from known words, never from raw input.
   if (html) return (r.corrected ? `<p class="note">No exact result. Showing: <b>${r.corrected}</b></p>` : '') + html;
-  return `<p class="note">Nothing found. ${state.lesson === 'solo' ? 'With Solo flight, only the solo activities are searched.' : 'Try another word.'}</p>`;
+  return `<p class="note">Nothing found. ${state.lesson === 'solo' ? 'With Solo flight, only the solo activities are searched.' : 'Try another word.'}
+    ${/61\s?\.|pa\s?\./i.test(query) ? 'For a whole logbook entry, use Look up logbook codes.' : ''}</p>`;
 }
 
 function renderCodes(r) {
@@ -107,8 +112,26 @@ function renderCodes(r) {
 const check = (action, id, on, text) =>
   `<label class="check"><input type="checkbox" data-do="${action}" data-id="${id}" ${on ? 'checked' : ''}><span>${text}</span></label>`;
 
+function renderLookup() {
+  const text = $('lookup').value.trim();
+  const { codes, fits, unknown } = lookUp(text);
+  const topics = c => {
+    if (c.key === 'experience:(a)') return '<p>Any flight lesson with an instructor</p>';
+    return (c.topics.length ? `<p>${c.topics.join(' · ')}</p>` : '') + (c.maybe.length ? `<p class="note">Sometimes: ${c.maybe.join(' · ')}</p>` : '')
+      || '<p class="note">No topic in the app.</p>';
+  };
+  // Unknown codes are rebuilt from the letters and digits that were read, never shown as raw input.
+  $('lookup-result').innerHTML = (fits.length ? `<section class="card"><h2>Fits this entry</h2>
+      <p class="note">All codes of these topics are in the entry.</p><p>${fits.join(' · ')}</p></section>` : '')
+    + (codes.length ? `<section class="card"><h2>Topics by code</h2>
+      <p class="note">A code does not say exactly what was done. These are the possible topics.</p>
+      ${codes.map(c => `<div class="found"><b>${c.code}</b> ${c.text}${topics(c)}</div>`).join('')}</section>` : '')
+    + (unknown.length ? `<p class="note draft"><b>Not in the app:</b> ${unknown.join(', ')}</p>` : '')
+    || (text ? '<p class="note">No logbook code found. A code looks like 61.105(b)(8).</p>' : '');
+}
+
 function renderBar(r) {
-  if (view === 'codes') {
+  if (view !== 'lesson') {
     $('bar').innerHTML = '<button type="button" class="primary" data-do="view" data-id="lesson">Back to lesson</button>';
     return;
   }
@@ -138,6 +161,7 @@ const actions = {
     state = { ...EMPTY, lesson: state.lesson };
     view = 'lesson';
     $('search').value = '';
+    $('lookup').value = '';
     scrollTo(0, 0);
   },
 };
@@ -179,6 +203,7 @@ document.querySelectorAll('input[name=lesson]').forEach(el => el.addEventListene
   render();
 }));
 $('search').addEventListener('input', renderLesson);
+$('lookup').addEventListener('input', renderLookup);
 
 async function checkVersion() {
   let status = 'latest version';

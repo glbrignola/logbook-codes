@@ -8,6 +8,7 @@ The app stores no student data; only the current ticks are kept, on the device i
 
 - `app/data.js`: the codes, their descriptions, and which activity gives which codes
 - `app/logic.js`: builds the logbook line; no screen code
+- `app/lookup.js`: the reverse, from pasted codes to the topics that go with them
 - `app/app.js`, `index.html`, `style.css`: the screens
 - `app/sw.js`: makes the app work offline. Add every new app file to its list (a test checks this)
 - `test/`: `npm test`. The instructor's real entries are test cases and must always match exactly
@@ -44,6 +45,7 @@ Update button when they differ.
    magnetos) and situations appear with the search. A ticked subject stays on the main screen under "Added with search".
 12. 61.87(d) codes appear only with the lesson type pre-solo, not in the line and not as a suggestion otherwise.
 13. A specific experience code, such as 61.109(a)(2) for night, replaces the general 61.109(a).
+14. "Look up logbook codes" shows the topics for a pasted code or entry. It only informs and never changes the lesson.
 
 ## Sources
 

@@ -31,7 +31,15 @@
     </fieldset>
     <input id="search" type="search" placeholder="Search" aria-label="Search activities" autocomplete="off" aria-describedby="search-help">
     <p id="search-help" class="note">Search also finds subjects such as magnetos, and situations such as engine fire.</p>
+    <button type="button" class="plain" data-do="view" data-id="lookup">Look up logbook codes</button>
     <div id="choices"></div>
+  </main>
+
+  <main id="lookup-view" hidden>
+    <h2><label for="lookup">Look up logbook codes</label></h2>
+    <p class="note">Paste one code or a whole logbook entry to see the topics that go with it.</p>
+    <textarea id="lookup" rows="3" placeholder="61.87(d)(3), 61.105(b)(8,10)" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <div id="lookup-result"></div>
   </main>
 
   <main id="codes-view" hidden></main>

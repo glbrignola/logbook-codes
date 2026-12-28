@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { buildResult, mainGroups, searchActivities } from '../app/logic.js';
+import { lookUp } from '../app/lookup.js';
 import { FAMILIES, GROUND, FLIGHT, SOLO, ACS, SITUATIONS } from '../app/data.js';
 
 const line = input => buildResult(input).lines.join(', ');
@@ -245,4 +246,51 @@ test('the offline cache holds every app file', () => {
   for (const f of readdirSync(new URL('../app', import.meta.url), { recursive: true, withFileTypes: true })) {
     if (f.isFile() && f.name !== 'sw.js') assert.ok(sw.includes(f.name), `${f.name} missing in sw.js`);
   }
+});
+
+const found = text => lookUp(text).codes.map(c => c.code);
+
+test('look up: reads the ways a code can be written', () => {
+  const three = ['61.87(d)(3)', '61.87(d)(6)', '61.87(d)(10)'];
+  for (const text of ['61.87(d)(3,6,10)', '61.87(d)(3)(6)(10)', '61.87 (d) (3, 6, 10)', '§61.87(d)(3), (6) and (10)', '14 CFR 61.87(D)(3,6,10)', '61.87(d)(3,6,10',
+    '61.87(d)3,6,10', '61.87(d)(3), 61.87(d)(6),\n61.87(d)(10)', '61.87(d)(3), (d)(6), (d)(10)', '61.87(3,6,10)']) assert.deepEqual(found(text), three, text);
+  assert.deepEqual(found('61.107(b)(1)(iv,v,VII)'), ['61.107(b)(1)(iv)', '61.107(b)(1)(v)', '61.107(b)(1)(vii)']);
+  assert.deepEqual(found('61.105(b)(4-6)'), ['61.105(b)(4)', '61.105(b)(5)', '61.105(b)(6)']);
+  assert.deepEqual(found('61.105(b)(4)-(6)'), ['61.105(b)(4)', '61.105(b)(5)', '61.105(b)(6)']);
+  assert.deepEqual(found('61.109(a)'), ['61.109(a)']);
+  assert.deepEqual(found('61.109(a)(1,3)'), ['61.109(a)(1)', '61.109(a)(3)']);
+  assert.deepEqual(found('61.109(a)(5)(i,iii), 61.109(a)(2)'), ['61.109(a)(2)', '61.109(a)(5)(i)', '61.109(a)(5)(iii)']);
+  assert.equal(found('61.93').length, 12);
+  assert.equal(found('61.107(b)(1)').length, 12);
+  assert.deepEqual(found('pa.iv.b, PA.VI.B.K1'), ['PA.IV.B', 'PA.VI.B.K1']);
+});
+
+test('look up: every code in the app is read back, and text around it is ignored', () => {
+  for (const a of all) {
+    for (const lesson of ['presolo', 'postsolo', 'solo']) {
+      const r = buildResult({ lesson, picked: [a.id], confirmed: (a.conditions || []).map((_, i) => `${a.id}:${i}`) });
+      const back = lookUp(r.lines.join(', '));
+      assert.deepEqual(back.codes.map(c => c.code), codes(r.codes), a.id);
+      assert.deepEqual(back.unknown, []);
+      for (const c of r.codes) if (c.from.length) assert.ok(back.codes.find(b => b.code === c.code).topics.includes(a.label), `${a.id} ${c.code}`);
+      if (r.codes.filter(c => c.item !== '(a)').length > 1) assert.ok(back.fits.includes(a.label), a.id);
+    }
+  }
+  assert.deepEqual(found('61.105(b)(8) 3 landings (10 kt wind), 1.2 hours'), ['61.105(b)(8)']);
+});
+
+test('look up: codes the app does not have are named, never guessed', () => {
+  assert.deepEqual(lookUp('61.87(n), 61.65(d), 61.105(b)(14), 61.107(b)(2)(iv), 61.109(b)(1), PA.X.A').unknown,
+    ['PA.X.A', '61.87(n)', '61.65(d)', '61.105(b)(14)', '61.107(b)(2)(iv)', '61.109(b)(1)']);
+  assert.deepEqual(found('61.107(b)(2)(iv)'), []);
+  for (const text of ['', 'landing', '<img src=x onerror=alert(1)>', '61.']) assert.deepEqual(lookUp(text), { codes: [], fits: [], unknown: [] }, text);
+  assert.doesNotMatch(JSON.stringify(lookUp('61.99<b>(<i>)')), /</);
+});
+
+test('look up: an entry of the instructor shows what was done', () => {
+  const r = lookUp('61.87(d)(3), 61.105(b)(8,10), 61.107(b)(1)(iv), 61.109(a)');
+  assert.ok(r.fits.includes('Landings') && r.fits.includes('Ground effect'));
+  assert.ok(!r.fits.includes('Crosswind landings') && !r.fits.includes('Go-arounds'));
+  assert.deepEqual(lookUp('61.87(d)(10)').codes[0].topics, ['Power-on stall', 'Power-off stall']);
+  assert.ok(!lookUp('61.93(e)(7)').codes[0].maybe.includes('Training for solo cross-country'));
 });
