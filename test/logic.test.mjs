@@ -399,7 +399,7 @@ test('endorsements: the texts are those of AC 61-65K, word for word', { skip: !e
 test('endorsements: every one is offered once, and every blank is known', () => {
   const listed = ENDORSEMENT_GROUPS.flatMap(g => g.items.flatMap(s => s.list));
   assert.deepEqual([...listed].sort(), Object.keys(ENDORSEMENTS).sort());
-  assert.equal(listed.length, 17);
+  assert.equal(listed.length, 20);
   for (const [id, e] of Object.entries(ENDORSEMENTS)) {
     assert.ok(e.conditions.length && e.rule && e.title, id);
     for (const p of textParts(`${e.text} ${e.missing?.add || ''}`)) assert.ok(p.text || p.blank || p.fixed || p.field, `${id}: ${p.placeholder}`);
@@ -423,7 +423,9 @@ test('endorsements: search by word, circular number and regulation', () => {
   assert.deepEqual(ids('a1'), ['practical']);
   assert.deepEqual(ids('61.87(n)'), ['first-solo']);
   assert.deepEqual(ids('61.93(c)'), ['solo-xc', 'solo-xc-flight']);
-  assert.equal(ids('endorsements').length, 13);
+  assert.equal(ids('endorsements').length, 16);
+  assert.deepEqual(ids('tailwheel'), ['tailwheel']);
+  assert.deepEqual(ids('61.31(f)'), ['high-performance']);
   for (const q of ['', 'a', 'magneto', '61.105']) assert.deepEqual(ids(q), []);
 });
 
@@ -449,6 +451,7 @@ test('checklist: 90 days and 2 calendar months', () => {
 });
 
 test('checklist: what is still needed', () => {
+  for (const id of ['first', 'solo', 'xc']) assert.ok(STAGES.find(s => s.id === id).maybe.includes('highperf'));
   const xc = STAGES.find(s => s.id === 'xc');
   const today = '2026-12-28';
   assert.deepEqual(stillNeeded(xc, { solo: { date: '2026-12-01' }, citizenship: {} }, today), ['xc', 'xcflight', 'pretest', 'pretraining']);

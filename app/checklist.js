@@ -15,6 +15,9 @@ export const CHECK_ITEMS = {
   repeat: { title: 'Repeated flights within 50 NM', ids: ['a11'], open: 'solo-50', note: 'Replaces the one for each flight on that route.' },
   classb: { title: 'Class B airspace', ids: ['a12'], open: 'class-b', note: 'Only to fly solo in that airspace.', date: 'Date of the endorsement' },
   classbairport: { title: 'Airport in Class B airspace', ids: ['a13'], open: 'class-b-airport', note: 'Only to use that airport solo.', date: 'Date of the endorsement' },
+  highperf: { title: 'High-performance airplane', ids: ['a73'], open: 'high-performance', note: 'Only with an engine of more than 200 horsepower. One time.' },
+  complex: { title: 'Complex airplane', ids: ['a72'], open: 'complex', note: 'Only with retractable gear, flaps and a controllable pitch propeller. One time.' },
+  tailwheel: { title: 'Tailwheel airplane', ids: ['a75'], open: 'tailwheel', note: 'Only in a tailwheel airplane. One time.' },
   knowledge: { title: 'Knowledge test', ids: ['a36'], open: 'knowledge', note: 'Before the knowledge test.' },
   prerequisites: { title: 'Prerequisites for the practical test', ids: ['a1'], open: 'practical', note: 'Training within 2 calendar months before the month of application.', date: 'Date of the last training for the test', months: 2 },
   practical: { title: 'Practical test', ids: ['a37'], open: 'practical', note: 'In addition to the prerequisites.' },
@@ -26,9 +29,9 @@ const PRESOLO = ['citizenship', 'pretest', 'pretraining'];
 // `need`: must be there now. `maybe`: only when it applies. `earlier`: should be in the logbook from before, whatever its age.
 export const STAGES = [
   { id: 'start', title: 'Start of training', need: ['citizenship'], maybe: [], earlier: [] },
-  { id: 'first', title: 'First solo', need: [...PRESOLO, 'solo'], maybe: [], earlier: [], open: { solo: 'first-solo' } },
-  { id: 'solo', title: 'Solo flights', need: ['solo'], maybe: ['night', 'near', 'classb', 'classbairport'], earlier: PRESOLO },
-  { id: 'xc', title: 'Solo cross-country', need: ['solo', 'xc', 'xcflight'], maybe: ['repeat', 'night', 'classb', 'classbairport'], earlier: PRESOLO },
+  { id: 'first', title: 'First solo', need: [...PRESOLO, 'solo'], maybe: ['highperf', 'complex', 'tailwheel'], earlier: [], open: { solo: 'first-solo' } },
+  { id: 'solo', title: 'Solo flights', need: ['solo'], maybe: ['highperf', 'complex', 'tailwheel', 'night', 'near', 'classb', 'classbairport'], earlier: PRESOLO },
+  { id: 'xc', title: 'Solo cross-country', need: ['solo', 'xc', 'xcflight'], maybe: ['highperf', 'complex', 'tailwheel', 'repeat', 'night', 'classb', 'classbairport'], earlier: PRESOLO },
   { id: 'knowledge', title: 'Knowledge test', need: ['knowledge'], maybe: ['retest'], earlier: ['citizenship'] },
   { id: 'practical', title: 'Practical test', need: ['prerequisites', 'practical'], maybe: ['review', 'retest'], earlier: [...PRESOLO, 'solo', 'xc', 'xcflight', 'knowledge'] },
 ];

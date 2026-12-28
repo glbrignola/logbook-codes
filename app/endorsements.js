@@ -8,6 +8,8 @@ export const ENDORSEMENTS_SOURCE = 'AC 61-65K, 14 November 2025';
 // app stores no student data. `fixed`: follows from the choice on the start page.
 export const PLACEHOLDERS = {
   '[First name, MI, Last name]': { blank: 'first name, MI, last name' },
+  '[grade of pilot certificate]': { blank: 'grade of pilot certificate, such as student' },
+  '[certificate number]': { blank: 'certificate number' },
   '[M/M]': { field: 'model', label: 'Aircraft make and model' },
   '[aircraft category]': { fixed: 'airplane' },
   '[applicable]': { fixed: 'Private Pilot' },
@@ -28,6 +30,11 @@ export const PLACEHOLDERS = {
 
 const SOLO_RECORD = 'Record the student\'s name and the date of this endorsement. Keep it for 3 years (61.189).';
 const TEST_RECORD = 'Record the student\'s name, the kind of test, the date and the result. Keep it for 3 years (61.189).';
+
+const ONE_TIME = 'One time. It does not have to be repeated.';
+// 61.31(m)(2) frees student pilots from the "rating limitations". No FAA interpretation was found that settles whether that
+// includes these endorsements; the app takes the safe reading.
+const STUDENT_NOTE = 'In addition to the solo endorsements. 61.31(m)(2) has an exception for student pilots, but it is about ratings, and this is an endorsement. If in doubt, ask the FAA.';
 
 export const ENDORSEMENTS = {
   a1: {
@@ -126,6 +133,24 @@ export const ENDORSEMENTS = {
     conditions: ['I gave the training in the areas of operation of 61.107(b)(1)', 'The aeronautical experience of 61.109(a) is complete', 'The student is prepared for the practical test'],
     record: TEST_RECORD,
   },
+  a72: {
+    ac: 'A.72', rule: '61.31(e)', title: 'Complex airplane', when: STUDENT_NOTE,
+    text: 'I certify that [First name, MI, Last name], [grade of pilot certificate], [certificate number], has received the required training of 14 CFR § 61.31(e) in a [M/M] complex airplane. I have determined that they are proficient in the operation and systems of a complex airplane.',
+    conditions: ['The airplane has retractable landing gear, flaps and a controllable pitch propeller', 'Ground and flight training in a complex airplane, or a simulator or training device that represents one, was received and logged', 'The student is proficient in the operation and systems of the airplane'],
+    valid: ONE_TIME,
+  },
+  a73: {
+    ac: 'A.73', rule: '61.31(f)', title: 'High-performance airplane', when: STUDENT_NOTE,
+    text: 'I certify that [First name, MI, Last name], [grade of pilot certificate], [certificate number], has received the required training of 14 CFR § 61.31(f) in a [M/M] high-performance airplane. I have determined that they are proficient in the operation and systems of a high-performance airplane.',
+    conditions: ['The airplane has an engine of more than 200 horsepower', 'Ground and flight training in a high-performance airplane, or a simulator or training device that represents one, was received and logged', 'The student is proficient in the operation and systems of the airplane'],
+    valid: ONE_TIME,
+  },
+  a75: {
+    ac: 'A.75', rule: '61.31(i)', title: 'Tailwheel airplane', when: STUDENT_NOTE,
+    text: 'I certify that [First name, MI, Last name], [grade of pilot certificate], [certificate number], has received the required training of 14 CFR § 61.31(i) in a [M/M] of tailwheel airplane. I have determined that they are proficient in the operation of a tailwheel airplane.',
+    conditions: ['Flight training in a tailwheel airplane was received and logged', 'It included normal and crosswind takeoffs and landings, and go-arounds', 'It included wheel landings, unless the manufacturer recommends against them', 'The student is proficient in the operation of a tailwheel airplane'],
+    valid: ONE_TIME,
+  },
   a77: {
     ac: 'A.77', rule: '61.49', title: 'Retest after a failed test',
     when: 'Write only the test that applies: knowledge or practical.',
@@ -151,6 +176,11 @@ export const ENDORSEMENT_GROUPS = [
   { group: 'Class B', items: [
     { id: 'class-b', title: 'Solo in Class B airspace', words: 'bravo', list: ['a12'] },
     { id: 'class-b-airport', title: 'Solo at an airport in Class B', words: 'bravo airspace', list: ['a13'] },
+  ] },
+  { group: 'Airplane', items: [
+    { id: 'high-performance', title: 'High-performance airplane', words: 'hp horsepower 200', list: ['a73'] },
+    { id: 'complex', title: 'Complex airplane', words: 'retractable gear propeller flaps', list: ['a72'] },
+    { id: 'tailwheel', title: 'Tailwheel airplane', words: 'taildragger conventional gear wheel landing', list: ['a75'] },
   ] },
   { group: 'Tests', items: [
     { id: 'knowledge', title: 'Knowledge test', words: 'written exam', list: ['a36'] },

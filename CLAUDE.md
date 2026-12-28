@@ -84,6 +84,9 @@ Update button when they differ.
     shows a warning. 61.14 names the valid ACS edition, so it stands for the ACS. The FAA site refuses automated reading, so
     the circular is checked by hand; after 90 days the app says so. A monthly scheduled task on the development
     computer (`check-faa-circular-61-65`) searches the web for a new version; it only reports.
+20. High-performance, complex and tailwheel (61.31(e,f,i)) are listed for solo students too, under "Only if it applies".
+    61.31(m)(2) frees student pilots from "rating limitations"; no FAA interpretation was found that says this includes
+    endorsements, so the app takes the safe reading and says so.
 
 ## Sources
 
@@ -102,14 +105,14 @@ Never add a code from memory: check it against the source and update `CHECKED` i
 - All activities without `confirmed: true` in `data.js` are a draft
 - All situations in `data.js` are a draft
 - The stages in `checklist.js` are a draft
-- All 17 endorsements and their conditions are a draft (`confirmed: true` in `endorsements.js` after the review)
+- All 20 endorsements and their conditions are a draft (`confirmed: true` in `endorsements.js` after the review)
 - Medical topics (hypoxia, disorientation, fitness to fly) give 61.105(b)(12), the closest line; the regulation has none for them
 
 ## Open
 
 - The instructor still has to review the 65 activities without `confirmed: true` (postponed). Give them as one list with
   their codes; then set `confirmed: true`, or correct the codes, and publish
-- Next for endorsements: let a lesson point to a matching endorsement, after the instructor has used the screen. Complex
-  (A.72), high-performance (A.73), high altitude (A.74) and tailwheel (A.75) belong under Additional training
+- Next for endorsements: let a lesson point to a matching endorsement, after the instructor has used the screen. High
+  altitude (A.74) belongs under Additional training, together with complex, high-performance and tailwheel
 - Not in the app: 61.87(b) as a logbook code, Part 91, and the Instrument and Commercial ratings
   (starting points: 61.65, 61.125, 61.127, 61.129). Not asked for yet
