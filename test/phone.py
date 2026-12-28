@@ -42,7 +42,7 @@ with sync_playwright() as p:
     for i in range(3): g.locator(f'[data-id="a6:{i}"]').click()
     g.locator('[data-field=model]').press_sequentially('C172 <b>');print('a6',g.locator('.endorsement').first.inner_text().replace('\n',' '))
     print('endorsement fits 320',g.evaluate('document.documentElement.scrollWidth<=innerWidth'));g.reload();g.locator('#nav-endorse').click();g.locator('.chip',has_text='First solo').click()
-    print('aircraft remembered',g.locator('[data-field=model]').input_value(),'| to confirm again',g.locator('.card.attention').count());g.locator('[data-do=endorseClear]').click();print('cleared',g.locator('.card.attention').count(),g.locator('[data-field=model]').input_value())
+    print('aircraft remembered',g.locator('[data-field=model]').input_value(),'| to confirm again',g.locator('.card.attention').count());g.locator('[data-do=endorseClear]').click();print('cleared',g.locator('.card.attention').count(),'to confirm, aircraft empty:',g.locator('[data-field=model]').input_value()=='')
     g.locator('#nav-generate').click();g.get_by_role('searchbox').fill('checkride');print('search endorsements',g.locator('.chip').all_inner_texts())
     c.set_offline(False);g.reload();g.wait_for_function("document.querySelector('#version').textContent.includes('latest')");print(g.locator('#version').inner_text())
     b.close()

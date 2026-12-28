@@ -289,10 +289,10 @@ const actions = {
     state.endorse.confirmed = confirmed.includes(id) ? confirmed.filter(c => c !== id) : [...confirmed, id];
   },
   expires: id => { state.endorse.expires = id === 'yes'; },
-  // For the next student: the conditions and details of this situation go, the aircraft stays.
+  // Empties everything on this screen: the conditions and all fields, also the aircraft.
   endorseClear: () => {
     const { list } = findSituation(situation);
-    const other = key => !list.some(id => key.startsWith(`${id}:`) || key.startsWith(`${id}.`));
+    const other = key => key !== 'model' && !list.some(id => key.startsWith(`${id}:`) || key.startsWith(`${id}.`));
     state.endorse.confirmed = state.endorse.confirmed.filter(other);
     state.endorse.fields = Object.fromEntries(Object.entries(state.endorse.fields).filter(([key]) => other(key)));
     scrollTo(0, 0);

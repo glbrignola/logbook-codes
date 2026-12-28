@@ -73,7 +73,8 @@ Update button when they differ.
     share 61.109(a) and 61.129(a); multiengine is (b), helicopter (c), gyroplane (d).
 16. Endorsements have their own screen, separate from the logbook line, chosen by situation. The text is the FAA sample, word
     for word; where the regulation asks for more (A.5, A.10), a note and an extra sentence stand below it. The text appears
-    when every condition is confirmed; the conditions start unticked each time a situation is opened.
+    when every condition is confirmed; the conditions start unticked each time a situation is opened. "Clear this
+    endorsement" empties every field, also the aircraft.
 17. Student name, document number and signature are always blank lines in an endorsement, never a field.
 
 ## Sources
