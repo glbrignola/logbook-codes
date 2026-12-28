@@ -36,9 +36,10 @@ Update button when they differ.
 9. Search finds activities by name, by situation (`SITUATIONS` in `data.js`, e.g. engine fire), and by code or meaning.
    Without a result it corrects misspelled words and says so.
    It never ticks anything.
-10. 61.93(e) codes follow from the flight activity itself, before and after solo: a takeoff or landing gives (5,10) wherever it is
-   made. "Training for solo cross-country" offers all twelve as suggestions. The instructor's example entries date from
-   before this decision: the tests compare them without 61.93(e).
+10. Every activity gives all the codes that fit it, whatever kind of lesson it was. A takeoff or landing gives 61.93(e)(5,10)
+   wherever it is made. Ground topics can give 61.93(e) too: 61.93(a)(3) asks for ground and flight training. Codes that
+   only fit sometimes are suggested. The instructor's example entries date from before this decision: the tests compare
+   them without 61.93(e). "Training for solo cross-country" offers all twelve 61.93(e) codes.
 11. The main screen shows only the topics that represent Part 61. Detailed subjects (`searchOnly` in `data.js`, e.g.
    magnetos) and situations appear with the search. A ticked subject stays on the main screen under "Added with search".
 

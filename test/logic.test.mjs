@@ -41,7 +41,7 @@ test('pre-solo codes disappear after solo', () => {
 });
 
 test('a ground-only lesson logs no flight experience', () => {
-  assert.equal(line({ lesson: 'presolo', picked: ['g-weather'] }), '61.105(b)(6)');
+  assert.equal(line({ lesson: 'presolo', picked: ['g-weather'] }), '61.93(e)(3), 61.105(b)(6)');
 });
 
 test('a detailed night code replaces the general one', () => {
@@ -138,7 +138,7 @@ test('ground topics: the ten aircraft topics', () => {
   for (const id of ['magnetos', 'fuel', 'oil', 'electrical', 'pitot', 'propeller', 'flaps', 'controls', 'gear']) {
     assert.deepEqual(buildResult({ lesson: 'presolo', picked: [`g-${id}`] }).lines, ['61.105(b)(10)'], id);
   }
-  assert.deepEqual(buildResult({ lesson: 'presolo', picked: ['g-compass'] }).lines, ['61.105(b)(4,10)']);
+  assert.deepEqual(buildResult({ lesson: 'presolo', picked: ['g-compass'] }).lines, ['61.93(e)(1)', '61.105(b)(4,10)']);
   for (const id of ['vacuum', 'carburetor', 'magnetos', 'fuel', 'oil', 'electrical', 'pitot', 'propeller', 'flaps', 'controls', 'gear', 'compass', 'vspeeds']) {
     assert.deepEqual(buildResult({ lesson: 'presolo', picked: [`g-${id}`] }).drafts, [], id);
   }
@@ -146,7 +146,7 @@ test('ground topics: the ten aircraft topics', () => {
 
 test('the drafted ground and flight activities give their codes', () => {
   const expected = {
-    'g-avionics': '61.105(b)(10)', 'g-icing': '61.105(b)(6,10)', 'g-special-airspace': '61.105(b)(1,4)', 'g-flight-plan': '61.105(b)(13)',
+    'g-avionics': '61.93(e)(8), 61.105(b)(10)', 'g-icing': '61.93(e)(3), 61.105(b)(6,10)', 'g-special-airspace': '61.105(b)(1,4)', 'g-flight-plan': '61.105(b)(13)',
     'g-runway-signs': '61.105(b)(3,7)', 'g-medical': '61.105(b)(12)', 'g-disorientation': '61.105(b)(12)', 'g-fitness': '61.105(b)(1,12)',
     'g-passengers': '61.105(b)(1,7)', 'g-survival': '61.105(b)(7)',
     'f-start': '61.87(d)(1), 61.107(b)(1)(ii), 61.109(a)', 'f-rejected-to': '61.87(d)(3), 61.107(b)(1)(iv), 61.109(a)',
@@ -157,13 +157,27 @@ test('the drafted ground and flight activities give their codes', () => {
 
 test('61.93(e) follows from the activity, without a separate choice', () => {
   const fire = ['g-systems', 'g-adm', 'f-engine-out', 'f-emerg-descent', 'f-malfunction'];
-  assert.equal(line({ lesson: 'presolo', picked: fire }), '61.87(d)(11,13), 61.93(e)(4), 61.105(b)(10,12), 61.107(b)(1)(x), 61.109(a)');
+  assert.equal(line({ lesson: 'presolo', picked: fire }), '61.87(d)(8,11,13), 61.93(e)(4), 61.105(b)(10,12), 61.107(b)(1)(x), 61.109(a)');
   for (const id of ['f-takeoff', 'f-xw-takeoff', 'f-short-to', 'f-soft-to', 'f-landing', 'f-xw-landing', 'f-short-ldg', 'f-soft-ldg', 'f-night-ldg']) {
-    for (const lesson of ['presolo', 'postsolo']) assert.match(line({ lesson, picked: [id] }), /61\.93\(e\)\(5,10\)/, id);
+    for (const lesson of ['presolo', 'postsolo']) assert.match(line({ lesson, picked: [id] }), /61\.93\(e\)\(5,10[,)]/, id);
   }
-  for (const picked of [['f-steep'], ['g-weather'], ['f-taxi']]) assert.doesNotMatch(line({ lesson: 'presolo', picked }), /61\.93/);
-  assert.ok(codes(buildResult({ lesson: 'postsolo', picked: ['f-climb'] }).suggestions).includes('61.93(e)(11)'));
+  for (const picked of [['f-steep'], ['g-magnetos'], ['g-vspeeds'], ['f-taxi']]) assert.doesNotMatch(line({ lesson: 'presolo', picked }), /61\.93/);
   assert.equal(line({ lesson: 'solo', picked: ['s-xc', 'f-landing'] }), '61.109(a)(5)(i)');
+});
+
+test('every activity gives all the codes that fit it', () => {
+  const expected = {
+    'g-performance': '61.93(e)(2), 61.105(b)(8)', 'g-charts': '61.93(e)(1), 61.105(b)(4)', 'g-radio': '61.93(e)(9), 61.105(b)(5)',
+    'g-collision': '61.93(e)(6), 61.105(b)(7)', 'g-planning': '61.93(e)(2,3), 61.105(b)(13), 61.107(b)(1)(i)',
+    'f-climb': '61.87(d)(5), 61.93(e)(11), 61.109(a)', 'f-gps': '61.93(e)(8), 61.105(b)(4), 61.107(b)(1)(vii), 61.109(a)',
+    'f-short-to': '61.87(d)(3), 61.93(e)(5,10,11), 61.105(b)(8), 61.107(b)(1)(iv), 61.109(a)',
+    'f-pattern': '61.87(d)(6,7), 61.93(e)(5,6), 61.105(b)(7), 61.107(b)(1)(iii), 61.109(a)',
+    'f-engine-out': '61.87(d)(11,13), 61.93(e)(4), 61.107(b)(1)(x), 61.109(a)',
+    'f-emerg-descent': '61.87(d)(8,11), 61.93(e)(4), 61.107(b)(1)(x), 61.109(a)',
+    'f-xc': '61.93(e)(1,2,3), 61.105(b)(4,13), 61.107(b)(1)(vii), 61.109(a)(1)',
+    'f-night-ldg': '61.87(d)(3), 61.93(e)(5,10), 61.105(b)(8), 61.107(b)(1)(iv,xi), 61.109(a)',
+  };
+  for (const [id, codes] of Object.entries(expected)) assert.equal(line({ lesson: 'presolo', picked: [id] }), codes, id);
 });
 
 test('the solo cross-country training choice offers every 61.93(e) code', () => {
