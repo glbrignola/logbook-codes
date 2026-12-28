@@ -117,6 +117,7 @@ function renderLookup() {
   const { codes, fits, unknown } = lookUp(text);
   const topics = c => {
     if (c.key === 'experience:(a)') return '<p>Any flight lesson with an instructor</p>';
+    if (c.family === 'presologeneral') return '<p>All pre-solo flight training</p>';
     return (c.topics.length ? `<p>${c.topics.join(' · ')}</p>` : '') + (c.maybe.length ? `<p class="note">Sometimes: ${c.maybe.join(' · ')}</p>` : '')
       || '<p class="note">No topic in the app.</p>';
   };

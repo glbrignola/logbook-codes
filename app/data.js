@@ -3,6 +3,14 @@
 export const CHECKED = { part61: '22 December 2026', acs: 'FAA-S-ACS-6C, November 2023' };
 
 export const FAMILIES = {
+  // Applies to all pre-solo training. Only shown by the look-up: no activity gives it.
+  presologeneral: {
+    prefix: '61.87(c)', title: 'Pre-solo flight training, general',
+    items: {
+      1: 'Received and logged flight training for the pre-solo maneuvers and procedures',
+      2: 'Demonstrated satisfactory proficiency and safety on them',
+    },
+  },
   presolo: {
     prefix: '61.87(d)', title: 'Pre-solo flight training',
     items: {

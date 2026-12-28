@@ -37,12 +37,13 @@ function fitting(entry) {
   }).filter(x => x.all && x.count > 1).sort((x, y) => y.count - x.count).map(x => x.a.label);
 }
 
+// Per section the paragraphs in the app. Without a letter, 61.93(5,10) means the last one.
 const SECTIONS = {
-  61.87: { family: 'presolo', prefix: ['d'] },
-  61.93: { family: 'soloxc', prefix: ['e'] },
-  61.105: { family: 'knowledge', prefix: ['b'] },
-  61.107: { family: 'proficiency', prefix: ['b', '1'] },
-  61.109: { family: 'experience', prefix: ['a'] },
+  61.87: { c: 'presologeneral', d: 'presolo' },
+  61.93: { e: 'soloxc' },
+  61.105: { b: 'knowledge' },
+  61.107: { b: 'proficiency' },
+  61.109: { a: 'experience' },
 };
 
 function readCodes(input) {
@@ -59,22 +60,42 @@ function readCodes(input) {
     const section = `61.${number}`;
     const tokens = readTokens(rest);
     const known = SECTIONS[section];
-    const letter = tokens.find(t => /^[a-z]$/.test(t) && !/^[ivx]$/.test(t));
-    // 61.107(b)(2) and higher are other aircraft than single-engine airplanes.
-    const otherAircraft = known?.prefix[1] && tokens.some(t => /^\d/.test(t) && t !== known.prefix[1]);
-    if (!known || otherAircraft || (letter && letter !== known.prefix[0])) {
-      unknown.add(section + tokens.map(t => `(${t})`).join(''));
+    if (!known) {
+      unknown.add(section + inBrackets(tokens));
       continue;
     }
-    const { family, prefix } = known;
-    const items = family === 'experience' ? experienceItems(tokens) : tokens.filter(t => !prefix.includes(t));
-    if (!items.length) Object.keys(FAMILIES[family].items).forEach(item => keys.add(`${family}:${item}`));
-    for (const item of items) {
-      if (FAMILIES[family].items[item]) keys.add(`${family}:${item}`);
-      else unknown.add(family === 'experience' ? section + item : `${FAMILIES[family].prefix}(${item})`);
+    for (const { letter, parts } of paragraphs(tokens, Object.keys(known))) {
+      const family = known[letter];
+      // 61.107(b)(2) and higher are other aircraft than single-engine airplanes.
+      const otherAircraft = family === 'proficiency' && parts.some(t => /^\d/.test(t) && t !== '1');
+      if (!family || otherAircraft) {
+        unknown.add(section + inBrackets([letter, ...parts]));
+        continue;
+      }
+      const items = family === 'experience' ? experienceItems(parts) : parts.filter(t => family !== 'proficiency' || t !== '1');
+      for (const item of items.length ? items : Object.keys(FAMILIES[family].items)) {
+        if (FAMILIES[family].items[item]) keys.add(`${family}:${item}`);
+        else unknown.add(family === 'experience' ? section + item : `${FAMILIES[family].prefix}(${item})`);
+      }
     }
   }
   return { keys: [...keys], acs: [...acs], unknown: [...unknown] };
+}
+
+const inBrackets = tokens => tokens.map(t => `(${t})`).join('');
+
+// 61.87(c,d)(3) has two paragraphs: (c) as a whole, and item 3 of (d). A bare section number means all its paragraphs.
+function paragraphs(tokens, letters) {
+  if (!tokens.length) return letters.map(letter => ({ letter, parts: [] }));
+  const list = [];
+  for (const t of tokens) {
+    if (/^[a-z]$/.test(t) && !/^[ivx]$/.test(t)) list.push({ letter: t, parts: [] });
+    else {
+      if (!list.length) list.push({ letter: letters.at(-1), parts: [] });
+      list.at(-1).parts.push(t);
+    }
+  }
+  return list;
 }
 
 // The parts between brackets that directly follow a section number: (d)(3,6), (d)(3)(6), (d) (3-6), (d)3,6.
@@ -94,12 +115,12 @@ function readTokens(rest) {
   return tokens;
 }
 
-// 61.109 has two levels: (a)(5)(i,ii) stands for (a)(5)(i) and (a)(5)(ii).
-function experienceItems(tokens) {
+// 61.109 has two levels: (a)(5)(i,ii) stands for (a)(5)(i) and (a)(5)(ii). Only (a) is the general code.
+function experienceItems(parts) {
+  if (!parts.length) return ['(a)'];
   const items = [];
   let number = null;
-  for (const t of tokens) {
-    if (t === 'a') { items.push('(a)'); number = null; continue; }
+  for (const t of parts) {
     const parent = number && !/^\d/.test(t) ? `(a)(${number})` : '(a)';
     if (items.at(-1) === parent) items.pop();
     if (/^\d/.test(t)) number = t;

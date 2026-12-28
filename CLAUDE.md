@@ -46,6 +46,7 @@ Update button when they differ.
 12. 61.87(d) codes appear only with the lesson type pre-solo, not in the line and not as a suggestion otherwise.
 13. A specific experience code, such as 61.109(a)(2) for night, replaces the general 61.109(a).
 14. "Look up logbook codes" shows the topics for a pasted code or entry. It only informs and never changes the lesson.
+    61.87(c) is only in this look-up: the instructor's own pre-solo entries do not contain it.
 
 ## Sources
 

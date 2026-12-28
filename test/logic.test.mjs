@@ -294,3 +294,21 @@ test('look up: an entry of the instructor shows what was done', () => {
   assert.deepEqual(lookUp('61.87(d)(10)').codes[0].topics, ['Power-on stall', 'Power-off stall']);
   assert.ok(!lookUp('61.93(e)(7)').codes[0].maybe.includes('Training for solo cross-country'));
 });
+
+test('look up: 61.87(c), alone and together with (d)', () => {
+  const c = ['61.87(c)(1)', '61.87(c)(2)'];
+  assert.deepEqual(found('61.87(c)'), c);
+  assert.deepEqual(found('61.87(c)(2)'), ['61.87(c)(2)']);
+  for (const text of ['61.87(c,d)', '61.87(c)(d)', '61.87(c) and (d)', '61.87(c), 61.87(d)', '61.87']) {
+    assert.deepEqual(found(text), [...c, ...Object.keys(FAMILIES.presolo.items).map(i => `61.87(d)(${i})`)], text);
+    assert.deepEqual(lookUp(text).unknown, [], text);
+  }
+  assert.deepEqual(found('61.87(c,d)(3)'), [...c, '61.87(d)(3)']);
+  assert.deepEqual(found('61.87(c)(1), (d)(3,10)'), ['61.87(c)(1)', '61.87(d)(3)', '61.87(d)(10)']);
+});
+
+test('look up: one unknown paragraph does not hide the others', () => {
+  const r = lookUp('61.87(b,d)(3), 61.105(a,b)(8), 61.109(a)(2), (b)(1)');
+  assert.deepEqual(r.codes.map(c => c.code), ['61.87(d)(3)', '61.105(b)(8)', '61.109(a)(2)']);
+  assert.deepEqual(r.unknown, ['61.87(b)', '61.105(a)', '61.109(b)(1)']);
+});
