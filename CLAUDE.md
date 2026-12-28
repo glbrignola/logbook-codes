@@ -44,9 +44,10 @@ Update button when they differ.
 11. The main screen shows only the topics that represent Part 61. Detailed subjects (`searchOnly` in `data.js`, e.g.
    magnetos) and situations appear with the search. A ticked subject stays on the main screen under "Added with search".
 12. 61.87(d) codes appear only with the lesson type pre-solo, not in the line and not as a suggestion otherwise.
-13. A specific experience code, such as 61.109(a)(2) for night, replaces the general 61.109(a).
+13. A specific code always replaces the general one in the logbook line: 61.109(a)(2) for night replaces 61.109(a), and
+    61.87(d) replaces 61.87(c).
 14. "Look up logbook codes" shows the topics for a pasted code or entry. It only informs and never changes the lesson.
-    61.87(c) is only in this look-up: the instructor's own pre-solo entries do not contain it.
+    61.87(c) is only in this look-up (see 13).
 
 ## Sources
 
