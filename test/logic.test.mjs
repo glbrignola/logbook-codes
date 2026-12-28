@@ -74,6 +74,7 @@ test('ground topics: V-speeds, vacuum system and carburetor', () => {
     assert.ok(r.acs.some(a => a.code === acs), query);
   }
   assert.deepEqual(find('vspeeds').matches.map(a => a.id), ['g-vspeeds']);
+  assert.deepEqual(buildResult({ lesson, picked: ['g-vspeeds'] }).suggestions, []);
   assert.deepEqual(find('carb heat').matches.map(a => a.id), ['g-carburetor']);
 });
 

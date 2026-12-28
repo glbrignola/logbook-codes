@@ -160,7 +160,7 @@ export const GROUND = [
   { id: 'g-controls', aircraft: true, label: 'Flight controls', words: 'aileron elevator rudder trim', knowledge: [10], acs: ['PA.I.G.K1a'], confirmed: true },
   { id: 'g-gear', aircraft: true, label: 'Landing gear', words: 'brakes tires wheels', knowledge: [10], acs: ['PA.I.G.K1d'], confirmed: true },
   { id: 'g-compass', aircraft: true, label: 'Compass errors', words: 'magnetic deviation variation dip', knowledge: [4, 10], acs: ['PA.VI.A.K2'], confirmed: true },
-  { id: 'g-vspeeds', aircraft: true, label: 'V-speeds', words: 'vspeeds airspeed limitations vx vy va vne vno vfe vso vs1 best climb glide maneuvering', knowledge: [10], acs: ['PA.I.F', 'PA.IV.A.K2', 'PA.V.A.K2c'], suggest: { knowledge: [8] }, confirmed: true },
+  { id: 'g-vspeeds', aircraft: true, label: 'V-speeds', words: 'vspeeds airspeed limitations vx vy va vne vno vfe vso vs1 best climb glide maneuvering', knowledge: [10], acs: ['PA.I.F', 'PA.IV.A.K2', 'PA.V.A.K2c'], confirmed: true },
   { id: 'g-performance', aircraft: true, label: 'Performance, density altitude', words: 'takeoff distance charts', knowledge: [8], acs: ['PA.I.F'] },
   { id: 'g-wb', aircraft: true, label: 'Weight and balance', words: 'cg center of gravity', knowledge: [9], acs: ['PA.I.F'] },
   { id: 'g-stalls', aircraft: true, label: 'Stalls and spins', knowledge: [11], acs: ['PA.VII.D'] },
