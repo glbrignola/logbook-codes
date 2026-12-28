@@ -158,7 +158,7 @@ test('the drafted ground and flight activities give their codes', () => {
 test('61.93(e) follows from the activity, without a separate choice', () => {
   const fire = ['g-systems', 'g-adm', 'f-engine-out', 'f-emerg-descent', 'f-malfunction'];
   assert.equal(line({ lesson: 'presolo', picked: fire }), '61.87(d)(11,13), 61.93(e)(4), 61.105(b)(10,12), 61.107(b)(1)(x), 61.109(a)');
-  for (const id of ['f-landing', 'f-xw-landing', 'f-short-ldg', 'f-soft-ldg']) {
+  for (const id of ['f-takeoff', 'f-xw-takeoff', 'f-short-to', 'f-soft-to', 'f-landing', 'f-xw-landing', 'f-short-ldg', 'f-soft-ldg', 'f-night-ldg']) {
     for (const lesson of ['presolo', 'postsolo']) assert.match(line({ lesson, picked: [id] }), /61\.93\(e\)\(5,10\)/, id);
   }
   for (const picked of [['f-steep'], ['g-weather'], ['f-taxi']]) assert.doesNotMatch(line({ lesson: 'presolo', picked }), /61\.93/);

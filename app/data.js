@@ -228,14 +228,14 @@ const landingExtras = { presolo: [2, 6, 7] };
 
 export const FLIGHT = [
   { group: 'Takeoffs and landings', items: [
-    { id: 'f-takeoff', label: 'Takeoffs', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [10], acs: ['PA.IV.A'], suggest: landingExtras },
+    { id: 'f-takeoff', label: 'Takeoffs', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [5, 10], acs: ['PA.IV.A'], suggest: landingExtras },
     { id: 'f-rejected-to', searchOnly: true, label: 'Rejected takeoff', words: 'aborted abort', presolo: [3], proficiency: ['iv'], acs: ['PA.IV.A'] },
     { id: 'f-landing', label: 'Landings', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [5, 10], acs: ['PA.IV.B'], suggest: landingExtras, confirmed: true },
-    { id: 'f-xw-takeoff', label: 'Crosswind takeoffs', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [10], acs: ['PA.IV.A', 'PA.IV.A.R2a'], suggest: landingExtras },
+    { id: 'f-xw-takeoff', label: 'Crosswind takeoffs', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [5, 10], acs: ['PA.IV.A', 'PA.IV.A.R2a'], suggest: landingExtras },
     { id: 'f-xw-landing', label: 'Crosswind landings', presolo: [3, 6], knowledge: [8], proficiency: ['iv'], soloxc: [5, 10], acs: ['PA.IV.B', 'PA.IV.B.R2a', 'PA.IV.B.S8'], suggest: landingExtras, confirmed: true },
-    { id: 'f-short-to', label: 'Short-field takeoffs', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [10], acs: ['PA.IV.E'], suggest: { ...landingExtras, soloxc: [11] } },
+    { id: 'f-short-to', label: 'Short-field takeoffs', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [5, 10], acs: ['PA.IV.E'], suggest: { ...landingExtras, soloxc: [11] } },
     { id: 'f-short-ldg', label: 'Short-field landings', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [5, 10], acs: ['PA.IV.F'], suggest: landingExtras },
-    { id: 'f-soft-to', label: 'Soft-field takeoffs', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [10], acs: ['PA.IV.C'], suggest: landingExtras },
+    { id: 'f-soft-to', label: 'Soft-field takeoffs', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [5, 10], acs: ['PA.IV.C'], suggest: landingExtras },
     { id: 'f-soft-ldg', label: 'Soft-field landings', presolo: [3], knowledge: [8], proficiency: ['iv'], soloxc: [5, 10], acs: ['PA.IV.D'], suggest: landingExtras },
     { id: 'f-slip', label: 'Forward slip', presolo: [14], proficiency: ['iv'], acs: ['PA.IV.M'], suggest: { presolo: [3], knowledge: [10] } },
     { id: 'f-goaround', label: 'Go-arounds', presolo: [15], proficiency: ['iv'], acs: ['PA.IV.N'], suggest: { presolo: [6], knowledge: [8, 12] } },

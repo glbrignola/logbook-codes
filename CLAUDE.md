@@ -36,7 +36,7 @@ Update button when they differ.
 9. Search finds activities by name, by situation (`SITUATIONS` in `data.js`, e.g. engine fire), and by code or meaning.
    Without a result it corrects misspelled words and says so.
    It never ticks anything.
-10. 61.93(e) codes follow from the flight activity itself, before and after solo: a landing gives (5,10) wherever it is
+10. 61.93(e) codes follow from the flight activity itself, before and after solo: a takeoff or landing gives (5,10) wherever it is
    made. "Training for solo cross-country" offers all twelve as suggestions. The instructor's example entries date from
    before this decision: the tests compare them without 61.93(e).
 11. The main screen shows only the topics that represent Part 61. Detailed subjects (`searchOnly` in `data.js`, e.g.
