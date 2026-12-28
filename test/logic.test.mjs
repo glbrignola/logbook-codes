@@ -134,7 +134,7 @@ test('ground topics: the ten aircraft topics', () => {
     assert.deepEqual(buildResult({ lesson: 'presolo', picked: [`g-${id}`] }).lines, ['61.105(b)(10)'], id);
   }
   assert.deepEqual(buildResult({ lesson: 'presolo', picked: ['g-compass'] }).lines, ['61.105(b)(4,10)']);
-  for (const id of ['vacuum', 'carburetor', 'magnetos', 'fuel', 'oil', 'electrical', 'pitot', 'propeller', 'flaps', 'controls', 'gear', 'compass']) {
+  for (const id of ['vacuum', 'carburetor', 'magnetos', 'fuel', 'oil', 'electrical', 'pitot', 'propeller', 'flaps', 'controls', 'gear', 'compass', 'vspeeds']) {
     assert.deepEqual(buildResult({ lesson: 'presolo', picked: [`g-${id}`] }).drafts, [], id);
   }
 });
