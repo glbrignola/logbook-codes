@@ -82,7 +82,8 @@ Update button when they differ.
     about one student, so nothing on it is saved, not even the dates. It never says that a student is ready.
 19. The app asks the public eCFR service once a day whether a section it uses changed after the version in `sources.js`, and
     shows a warning. 61.14 names the valid ACS edition, so it stands for the ACS. The FAA site refuses automated reading, so
-    the circular is checked by hand; after 90 days the app says so.
+    the circular is checked by hand; after 90 days the app says so. A monthly scheduled task on the development
+    computer (`check-faa-circular-61-65`) searches the web for a new version; it only reports.
 
 ## Sources
 
