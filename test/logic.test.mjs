@@ -7,6 +7,7 @@ import { ENDORSEMENTS, ENDORSEMENT_GROUPS, allConfirmed, fieldsOf, searchEndorse
 import { CHECK_ITEMS, STAGES, dateStatus, lastDay, stillNeeded } from '../app/checklist.js';
 import { SOURCES, handCheckDue, questionsFor, readChanges, showDate } from '../app/sources.js';
 import { lookUp } from '../app/lookup.js';
+import { PARTS, answerOf, doneIn, mark, nextOpen, report } from '../app/review.js';
 import { FAMILIES, GROUND, FLIGHT, SOLO, ACS, SITUATIONS, CHECKED } from '../app/data.js';
 
 const line = input => buildResult(input).lines.join(', ');
@@ -485,4 +486,33 @@ test('sources: the circular has to be checked by hand every 90 days', () => {
   const circular = SOURCES.find(s => s.byHand);
   assert.ok(!handCheckDue(circular, '2027-03-28'));
   assert.ok(handCheckDue(circular, '2027-03-29'));
+});
+
+test('review: lists every draft once, with only codes that exist', () => {
+  const ids = Object.fromEntries(PARTS.map(p => [p.id, p.items.map(i => i.id)]));
+  assert.deepEqual([...(ids.endorsements || [])].sort(), Object.keys(ENDORSEMENTS).filter(id => !ENDORSEMENTS[id].confirmed).sort());
+  assert.deepEqual(ids.activities || [], all.filter(a => !a.confirmed).map(a => a.id));
+  assert.deepEqual(ids.stages || [], STAGES.filter(s => !s.confirmed).map(s => `stage-${s.id}`));
+  for (const i of PARTS.flatMap(p => p.items)) {
+    assert.ok(i.blocks.length, i.id);
+    assert.ok(!JSON.stringify(i).includes('undefined'), i.id);
+    for (const [code, text] of i.blocks.flatMap(b => b.codes || [])) assert.ok(code && text, `${i.id} ${code}`);
+  }
+});
+
+test('review: an answer counts until the item changes, and Change needs an explanation', () => {
+  const items = ['one', 'two', 'three', 'four'].map(id => ({ id, title: id.toUpperCase(), blocks: [] }));
+  const part = { title: 'Part', items };
+  const answers = {
+    one: { ok: true, note: '', mark: mark(items[0]) },
+    two: { ok: false, note: ' remove\n61.105(b)(12) ', mark: mark(items[1]) },
+    three: { ok: false, note: ' ', mark: mark(items[2]) },
+    four: { ok: true, note: '', mark: 'older' },
+  };
+  assert.deepEqual(items.map(i => answerOf(i, answers)), ['ok', 'change', 'unfinished', 'again']);
+  assert.equal(answerOf(items[0], {}), null);
+  assert.equal(doneIn(part, answers), 2);
+  assert.deepEqual([nextOpen(part, answers), nextOpen(part, answers, 2), nextOpen(part, answers, 3)], [2, 3, 2]);
+  assert.equal(nextOpen({ items: items.slice(0, 2) }, answers), -1);
+  assert.equal(report(answers, '30', [part]), 'Logbook Codes review, version 30\n\nPart: 2 of 4 done\nCorrect: one\nChange two (TWO): remove 61.105(b)(12)\nChange three (THREE): no explanation yet');
 });
