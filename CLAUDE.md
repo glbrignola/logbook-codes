@@ -11,6 +11,7 @@ The app stores no student data; only the current ticks and the details of the fl
 - `app/endorsements.js`: the endorsements, their conditions and their search
 - `app/checklist.js`: which endorsements a student should have at each stage, and until when they are valid
 - `app/additional.js`: Additional training: what each one asks for, with codes, exceptions and its endorsement
+- `app/requirements.js`: the Training checklist: 61.103, 61.105, 61.87, 61.93, 61.107 and 61.109 as lists to tick
 - `app/sources.js`: the documents and versions behind the app, and the check for changes
 - `app/logic.js`: builds the logbook line; no screen code
 - `app/lookup.js`: the reverse, from pasted codes to the topics that go with them
@@ -19,7 +20,7 @@ The app stores no student data; only the current ticks and the details of the fl
 - `app/sw.js`: makes the app work offline. Add every new app file to its list (a test checks this)
 - `test/`: `npm test`. The instructor's real entries are test cases and must always match exactly (without 61.93(e), see
   decision 10). `python test/phone.py [address]` checks the screens in Edge at phone size, also offline;
-  `python test/phone_review.py [address]` checks the review page, `phone_flight_review.py` the flight review for all aircraft, `phone_additional.py` Additional
+  `python test/phone_review.py [address]` checks the review page, `phone_requirements.py` the Training checklist, `phone_flight_review.py` the flight review for all aircraft, `phone_additional.py` Additional
   training. Run them at the same time
 - `local/`: not in Git. `acs6c.txt` is the text of the ACS, to look up codes; `ac61-65k.txt` that of the endorsement circular
 - `npm start`: runs the app on http://localhost:4173
@@ -31,10 +32,10 @@ The app stores no student data; only the current ticks and the details of the fl
 Public app: https://glbrignola.github.io/logbook-codes/
 
 1. Change the app; add or update tests. New or changed codes: check the source first.
-2. `npm test` and the four `test/phone*.py` on the local app, at the same time. Look at a screenshot when a screen changed
+2. `npm test` and the five `test/phone*.py` on the local app, at the same time. Look at a screenshot when a screen changed
    (320 px wide must fit).
 3. Commit and push to `main`: this publishes the next version. Put `[skip ci]` in the message when only notes changed.
-4. Wait for the run (`gh run list`), then the four phone checks with the address
+4. Wait for the run (`gh run list`), then the five phone checks with the address
    https://glbrignola.github.io/logbook-codes/.
 
 ## Version
@@ -85,7 +86,7 @@ Update button when they differ.
     when every condition is confirmed; they stay until Clear, Home, another training or a new start of the app. Clear
     empties every field, also the aircraft.
 17. Student name, document number and signature are always blank lines in an endorsement, never a field.
-18. The Checklist shows per training stage which endorsements are needed now, only sometimes, or from earlier stages. It is
+18. The endorsement checklist, below the list on the Endorsements screen, shows per training stage which endorsements are needed now, only sometimes, or from earlier stages. It is
     about one student, so nothing on it is saved, not even the dates. It never says that a student is ready.
 19. The app asks the public eCFR service once a day whether a section it uses changed after the version in `sources.js`, and
     shows a warning. 61.14 names the valid ACS edition, so it stands for the ACS. The FAA site refuses automated reading, so
@@ -107,7 +108,7 @@ Update button when they differ.
     with the same screen. One screen per training: what was done in this lesson gives the logbook line; what was done
     in earlier lessons is ticked separately and counts only for the endorsement, which appears when nothing is missing.
     The lesson ticks are kept on the device; earlier lessons, conditions and the date of the review are not. Endorsements
-    with `additional: true` are not offered under Private Pilot. Look up, Endorsements and Checklist are hidden here,
+    with `additional: true` are not offered under Private Pilot. Look up, Endorsements and Training checklist are hidden here,
     because they are about Private Pilot. Left out: night vision goggles, simplified flight controls, type-specific
     training (the circular has no sample text), and the instrument proficiency check (belongs with Instrument).
 24. Buttons, decided by the user. Home (top): goes to the first page, where category, class and training are chosen, and
@@ -121,6 +122,10 @@ Update button when they differ.
     there: 3 instructional flights can replace the flight hour in a glider (61.56(b)), and SFAR 73 has its own flight review
     for the Robinson R-22 and R-44. For a helicopter the instructor must confirm that the review is not for those two; their
     endorsements (A.64, A.68) are not in the app.
+27. The Training checklist holds six lists for one moment, such as before the first solo or the checkride: the instructor
+    ticks what is in the logbook and sees what is missing. Nothing is saved, not even on the device; a record per student is
+    a later option, together with a login. 61.109 asks for the hours and shows what is left. 61.103(g) follows from the
+    61.109 list, and repeated flights within 50 NM replace the endorsement for each flight. It never says a student is ready.
 
 ## Sources
 
@@ -140,13 +145,13 @@ Never add a code from memory: check it against the source and update `CHECKED` i
 - All situations in `data.js` are a draft
 - The stages in `checklist.js` are a draft (`confirmed: true` on a stage after the review)
 - All 22 endorsements and their conditions are a draft (`confirmed: true` in `endorsements.js` after the review)
-- The five trainings in `additional.js` are a draft
+- The five trainings in `additional.js` and the six lists in `requirements.js` are a draft
 - Medical topics (hypoxia, disorientation, fitness to fly) give 61.105(b)(12), the closest line; the regulation has none for them
 
 ## Open
 
 - The instructor reviews on https://glbrignola.github.io/logbook-codes/review.html: 22 endorsements, 65 activities, 6 stages,
-  5 additional trainings.
+  5 additional trainings, 6 training checklists.
   The situations are not on that page. Process the text he sends back as decision 22 says
 - Next for endorsements: let a lesson point to a matching endorsement, after the instructor has used the screen
 - Additional training could follow for the other airplane classes: the same rules apply

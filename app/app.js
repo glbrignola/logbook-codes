@@ -7,6 +7,7 @@ import {
 } from './endorsements.js';
 import { CHECK_ITEMS, STAGES, dateStatus, stillNeeded } from './checklist.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from './additional.js';
+import { LISTS, findList, hoursLeft, isFound, itemKey, listItems, missingIn, readHours } from './requirements.js';
 import { SOURCES, SOURCES_KEY, dayOf, handCheckDue, questionsFor, readChanges, showDate } from './sources.js';
 import { FAMILY_KEYS, buildResult, mainGroups, searchActivities } from './logic.js';
 
@@ -26,6 +27,10 @@ let fromChecklist = false;
 // The checklist is about one student, so it is never saved.
 let stage = null;
 let seen = {};
+// The Training checklist is about one student too: the open list, what was ticked and the hours that were typed.
+let openList = null;
+let ticked = [];
+let typedHours = {};
 // Additional training: what was done in earlier lessons, and the date of the flight review. About one pilot, so never saved.
 let earlier = [];
 let reviewDate = '';
@@ -68,13 +73,13 @@ function render() {
   $('lesson-view').hidden = view !== 'lesson' || additional;
   $('training-view').hidden = view !== 'lesson' || !additional;
   // These three screens are about Private Pilot only.
-  for (const id of ['nav-lookup', 'nav-endorse', 'nav-checklist']) $(id).hidden = additional;
+  for (const id of ['nav-lookup', 'nav-endorse', 'nav-requirements']) $(id).hidden = additional;
   $('codes-view').hidden = view !== 'codes';
   $('lookup-view').hidden = view !== 'lookup';
   $('endorse-view').hidden = view !== 'endorse';
-  $('checklist-view').hidden = view !== 'checklist';
+  $('requirements-view').hidden = view !== 'requirements';
   $('sources-view').hidden = view !== 'sources';
-  $('nav-checklist').ariaCurrent = view === 'checklist' ? 'page' : null;
+  $('nav-requirements').ariaCurrent = view === 'requirements' ? 'page' : null;
   $('nav-endorse').ariaCurrent = view === 'endorse' ? 'page' : null;
   $('nav-lookup').ariaCurrent = view === 'lookup' ? 'page' : null;
   if (view === 'start') renderStart();
@@ -83,7 +88,7 @@ function render() {
   if (view === 'codes') renderCodes(result);
   if (view === 'lookup') renderLookup();
   if (view === 'endorse') renderEndorse();
-  if (view === 'checklist') renderChecklist();
+  if (view === 'requirements') renderRequirements();
   if (view === 'sources') renderSources();
   renderSourceWarning();
   renderBar(result);
@@ -270,8 +275,9 @@ function renderTraining() {
 function renderEndorse() {
   const source = endorsementSource();
   if (!situation) {
-    $('endorse-view').innerHTML = `<p class="note">Choose what the endorsement is for.</p>
-      ${ENDORSEMENT_GROUPS.map(g => situationSection(g.group, g.items)).join('')}${source}`;
+    $('endorse-view').innerHTML = `<div class="head"><p class="note">Choose what the endorsement is for.</p>
+      <button type="button" class="plain" data-do="toChecklist" data-id="all">Checklist</button></div>
+      ${ENDORSEMENT_GROUPS.map(g => situationSection(g.group, g.items)).join('')}${endorsementChecklist()}${source}`;
     return;
   }
   const { title, list } = findSituation(situation);
@@ -286,7 +292,8 @@ function renderEndorse() {
     ${source}`;
 }
 
-function renderChecklist() {
+// The endorsement checklist, below the list of endorsements.
+function endorsementChecklist() {
   const now = STAGES.find(s => s.id === stage);
   const today = dayOf(new Date());
   const row = (id, group) => {
@@ -301,7 +308,7 @@ function renderChecklist() {
   };
   const card = (title, note, group) => (now[group].length ? `<section class="card"><h2>${title}</h2><p class="note">${note}</p>${now[group].map(id => row(id, group)).join('')}</section>` : '');
   const missing = now ? stillNeeded(now, seen, today) : [];
-  $('checklist-view').innerHTML = `<h2>Endorsement checklist</h2>
+  return `<section id="checklist"><h2>Endorsement checklist</h2>
     <p class="note">Choose the stage of the student. Tick what you find in the logbook.</p>
     <div class="chips">${STAGES.map(s => `<button type="button" class="chip" data-do="stage" data-id="${s.id}" aria-pressed="${s === now}">${s.title}</button>`).join('')}</div>
     ${now ? `<section class="card summary ${missing.length ? 'attention' : ''}" role="status"><h2>${missing.length ? `Still needed: ${missing.length}` : 'All endorsements of this stage found'}</h2>
@@ -310,7 +317,54 @@ function renderChecklist() {
     ${card('Only if it applies', 'Not counted above.', 'maybe')}
     ${card('From earlier stages', 'Should already be in the logbook. These may be older.', 'earlier')}
     <p class="note draft"><b>Not reviewed by an instructor yet.</b></p>
-    <p class="note">Nothing on this page is saved. The instructor decides whether the student is ready.</p>` : ''}`;
+    <p class="note">Nothing in this checklist is saved. The instructor decides whether the student is ready.</p>` : ''}</section>`;
+}
+
+// What was typed or ticked in the Training checklist. While typing hours only these texts change, so the field keeps the focus.
+const leftText = (l, i) => {
+  const typed = typedHours[itemKey(l, i)];
+  if (readHours(typed) === null) return 'This is not a number of hours.';
+  const left = hoursLeft(i, typed);
+  return left ? `${left} hours to go` : 'Complete';
+};
+const summaryText = l => {
+  const missing = missingIn(l, ticked, typedHours);
+  return missing.length ? `<h2>Still missing: ${missing.length}</h2><p>${missing.map(i => (i.key ? i.text : `<span class="whole">${i.code}</span>`)).join(' · ')}</p>` : '<h2>Everything found</h2>';
+};
+
+function renderRequirements() {
+  const l = findList(openList);
+  if (!l) {
+    $('requirements-view').innerHTML = `<h2>Training checklist</h2>
+      <p class="note">Take the student's logbook, choose a list, and tick what you find. The app shows what is missing.</p>
+      <div class="options rows">${LISTS.map(x => {
+    const missing = missingIn(x, ticked, typedHours).length;
+    return `<button type="button" class="option" data-do="list" data-id="${x.id}"><span><b>${x.title}</b><small>${x.id} · ${missing ? `${listItems(x).length - missing} of ${listItems(x).length} found` : 'everything found'}</small></span></button>`;
+  }).join('')}</div>
+      <p class="note">Nothing in these lists is saved: they are gone when the app closes.</p>`;
+    return;
+  }
+  const row = i => {
+    const key = itemKey(l, i);
+    const text = `<b>${i.code}</b> ${i.text}${i.note ? `<small>${i.note}</small>` : ''}`;
+    if (i.hours) {
+      return `<label class="hours"><span>${text}<small data-left="${key}">${leftText(l, i)}</small></span>
+        <span><input type="text" inputmode="decimal" autocomplete="off" data-hours="${key}" data-id="hours-${key}" value="${esc(typedHours[key] || '')}" aria-label="${i.text}, hours"> of ${i.hours}</span></label>`;
+    }
+    if (i.follows) {
+      return `<button type="button" class="suggestion" data-do="list" data-id="${i.follows}"><span>${text}<small>${isFound(l, i, ticked, typedHours) ? 'Complete' : 'Not complete yet'} in list ${i.follows}</small></span><i>Open</i></button>`;
+    }
+    return check('found', key, ticked.includes(key), text);
+  };
+  const card = (g, note = '') => `<section class="card"><h2>${g.title}</h2>${note}${g.items.map(row).join('')}</section>`;
+  const missing = missingIn(l, ticked, typedHours).length;
+  $('requirements-view').innerHTML = `<h2>${l.title}</h2><p class="note"><b>${l.id}</b> · ${l.help}</p>
+    <section class="card summary ${missing ? 'attention' : ''}" id="found" role="status">${summaryText(l)}</section>
+    ${l.groups.map(g => card(g)).join('')}
+    ${l.optional ? card(l.optional, '<p class="note">Not counted above.</p>') : ''}
+    ${l.also ? `<section class="card"><h2>Good to know</h2><ul>${l.also.map(x => `<li>${x}</li>`).join('')}</ul></section>` : ''}
+    ${l.confirmed ? '' : '<p class="note draft"><b>Not reviewed by an instructor yet.</b></p>'}
+    <p class="note">Part 61 checked ${CHECKED.part61}. Nothing in this list is saved. The instructor decides whether the student is ready.</p>`;
 }
 
 const changedSections = () => Object.values(changes || {}).flat();
@@ -375,11 +429,16 @@ function renderBar(r) {
   // Always in this order: Back, Clear, and in blue the next step.
   const buttons = (...list) => `<div class="buttons">${list.join('')}</div>`;
   if (view === 'endorse' && situation) {
-    $('bar').innerHTML = buttons(back('view', fromChecklist ? 'checklist' : 'endorse'), clear());
+    $('bar').innerHTML = buttons(back(fromChecklist ? 'toChecklist' : 'view', 'endorse'), clear());
+    return;
+  }
+  if (view === 'requirements' && openList) {
+    $('bar').innerHTML = buttons(back('list', ''), clear());
     return;
   }
   if (view !== 'lesson') {
-    $('bar').innerHTML = buttons(back('view', 'lesson'), ['codes', 'lookup'].includes(view) || (view === 'checklist' && stage) ? clear() : '');
+    const filled = ['codes', 'lookup'].includes(view) || (view === 'endorse' && stage) || (view === 'requirements' && (ticked.length || Object.values(typedHours).some(Boolean)));
+    $('bar').innerHTML = buttons(back('view', 'lesson'), filled ? clear() : '');
     return;
   }
   if (isAdditional()) {
@@ -423,7 +482,7 @@ function clearTraining(t) {
 
 // Whether Home would erase something. The kind of lesson and the search are not worth a question.
 const hasData = () => Boolean(state.picked.length || state.training.done.length || earlier.length || reviewDate
-  || state.endorse.confirmed.length || Object.values(state.endorse.fields).some(Boolean) || Object.keys(seen).length || $('lookup').value.trim());
+  || state.endorse.confirmed.length || Object.values(state.endorse.fields).some(Boolean) || Object.keys(seen).length || ticked.length || Object.values(typedHours).some(Boolean) || $('lookup').value.trim());
 
 function clearLesson() {
   state = { ...structuredClone(EMPTY), program: state.program, endorse: state.endorse, training: state.training, lesson: state.lesson };
@@ -441,6 +500,7 @@ const actions = {
     view = id;
     situation = null;
     fromChecklist = false;
+    openList = null;
     if (id === 'start') choice = state.program;
     scrollTo(0, 0);
   },
@@ -464,6 +524,17 @@ const actions = {
   trainedEarlier: id => { earlier = earlier.includes(id) ? earlier.filter(d => d !== id) : [...earlier, id]; },
   stage: id => { stage = id; },
   seen: id => { if (seen[id]) delete seen[id]; else seen[id] = {}; },
+  // Renders first: the checklist has to be on the screen before the page can go there.
+  toChecklist: () => {
+    actions.view('endorse');
+    render();
+    $('checklist').scrollIntoView();
+  },
+  list: id => {
+    openList = id || null;
+    scrollTo(0, 0);
+  },
+  found: id => { ticked = ticked.includes(id) ? ticked.filter(k => k !== id) : [...ticked, id]; },
   openText: id => {
     actions.endorse(id);
     fromChecklist = true;
@@ -491,14 +562,22 @@ const actions = {
     reviewDate = '';
     seen = {};
     stage = null;
+    ticked = [];
+    typedHours = {};
     $('search').value = '';
     $('lookup').value = '';
     actions.view('start');
   },
   clear: () => {
-    if (view === 'endorse') clearEndorsements(findSituation(situation).list);
-    else if (view === 'checklist') seen = {};
-    else if (view === 'lookup') $('lookup').value = '';
+    if (view === 'endorse' && situation) clearEndorsements(findSituation(situation).list);
+    else if (view === 'endorse') {
+      seen = {};
+      stage = null;
+    } else if (view === 'requirements') {
+      const other = key => openList && !key.startsWith(`${openList}:`);
+      ticked = ticked.filter(other);
+      typedHours = Object.fromEntries(Object.entries(typedHours).filter(([key]) => other(key)));
+    } else if (view === 'lookup') $('lookup').value = '';
     else if (isAdditional()) clearTraining(openTraining());
     else clearLesson();
     scrollTo(0, 0);
@@ -511,7 +590,7 @@ document.addEventListener('click', e => {
   if (el.dataset.do === 'copy') { copy(el); return; }
   if (el.dataset.do === 'update') { update(el); return; }
   const { do: action, id } = el.dataset;
-  const restore = ['view', 'home', 'cancel', 'erase', 'clear', 'open', 'endorse', 'openText', 'training'].includes(action) ? null : keepPlace(el);
+  const restore = ['view', 'home', 'cancel', 'erase', 'clear', 'open', 'endorse', 'openText', 'training', 'toChecklist', 'list'].includes(action) ? null : keepPlace(el);
   actions[action](id);
   render();
   restore?.();
@@ -564,7 +643,17 @@ $('training-view').addEventListener('change', e => {
   restore();
 });
 
-$('checklist-view').addEventListener('change', e => {
+$('requirements-view').addEventListener('input', e => {
+  const key = e.target.dataset.hours;
+  if (!key) return;
+  typedHours[key] = e.target.value;
+  const l = findList(openList);
+  document.querySelector(`[data-left="${key}"]`).textContent = leftText(l, listItems(l).find(i => itemKey(l, i) === key));
+  $('found').innerHTML = summaryText(l);
+  $('found').classList.toggle('attention', missingIn(l, ticked, typedHours).length > 0);
+});
+
+$('endorse-view').addEventListener('change', e => {
   const id = e.target.dataset.date;
   if (!id || !seen[id]) return;
   const restore = keepPlace(e.target);

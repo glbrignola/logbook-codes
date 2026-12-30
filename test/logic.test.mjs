@@ -7,6 +7,7 @@ import { ENDORSEMENTS, ENDORSEMENT_GROUPS, allConfirmed, conditionsOf, fieldsOf,
 import { CHECK_ITEMS, STAGES, dateStatus, lastDay, stillNeeded } from '../app/checklist.js';
 import { SOURCES, handCheckDue, questionsFor, readChanges, showDate } from '../app/sources.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from '../app/additional.js';
+import { LISTS, findList, hoursLeft, isFound, itemCode, itemKey, listItems, missingIn, readHours } from '../app/requirements.js';
 import { lookUp } from '../app/lookup.js';
 import { PARTS, answerOf, doneIn, mark, nextOpen, report } from '../app/review.js';
 import { FAMILIES, GROUND, FLIGHT, SOLO, ACS, SITUATIONS, CHECKED } from '../app/data.js';
@@ -476,7 +477,7 @@ test('checklist: what is still needed', () => {
 test('sources: every regulation the app cites is watched, and the versions agree', () => {
   const watched = SOURCES.flatMap(s => s.ecfr?.sections || []);
   const cited = [...Object.values(FAMILIES).map(f => f.prefix), ...Object.values(ENDORSEMENTS).map(e => e.rule),
-    ...CATEGORIES.filter(c => c.additional).map(c => c.additional.ref), '61.65'].map(r => r.match(/(61|1552)\.\d+/)[0]);
+    ...CATEGORIES.filter(c => c.additional).map(c => c.additional.ref), '61.65', '61.1', '61.110', ...LISTS.map(l => l.id)].map(r => r.match(/(61|1552)\.\d+/)[0]);
   for (const section of cited) assert.ok(watched.includes(section), section);
   const part61 = SOURCES.find(s => s.id === 'part61');
   assert.ok(part61.version.endsWith(CHECKED.part61));
@@ -503,6 +504,7 @@ test('review: lists every draft once, with only codes that exist', () => {
   const ids = Object.fromEntries(PARTS.map(p => [p.id, p.items.map(i => i.id)]));
   assert.deepEqual([...(ids.endorsements || [])].sort(), Object.keys(ENDORSEMENTS).filter(id => !ENDORSEMENTS[id].confirmed).sort());
   assert.deepEqual(ids.activities || [], all.filter(a => !a.confirmed).map(a => a.id));
+  assert.deepEqual(ids.lists || [], LISTS.filter(l => !l.confirmed).map(l => `list-${l.id}`));
   assert.deepEqual(ids.stages || [], STAGES.filter(s => !s.confirmed).map(s => `stage-${s.id}`));
   for (const i of PARTS.flatMap(p => p.items)) {
     assert.ok(i.blocks.length, i.id);
@@ -581,4 +583,49 @@ test('flight review: gliders and helicopters have their own conditions', () => {
   assert.ok(allConfirmed('a69', [...four, 'a69:4'], ['rotorcraft', 'helicopter']));
   const kinds = CATEGORIES.flatMap(c => [c.id, ...c.classes.map(k => k.id)]);
   for (const k of [...Object.keys(ENDORSEMENTS.a69.differs), ...Object.keys(findTraining('review').warnings)]) assert.ok(kinds.includes(k), k);
+});
+
+const codesIn = id => listItems(findList(id)).map(i => itemCode(findList(id), i));
+
+test('training checklist: the six lists, in the order of the training', () => {
+  assert.deepEqual(LISTS.map(l => l.id), ['61.103', '61.105', '61.87', '61.93', '61.107', '61.109']);
+  assert.equal(codesIn('61.105').length, 13);
+  assert.equal(codesIn('61.107').length, 12);
+  assert.equal(codesIn('61.87').filter(c => c.startsWith('61.87(d)')).length, 15);
+  assert.equal(codesIn('61.93').filter(c => c.startsWith('61.93(e)')).length, 12);
+  // Every specific code of 61.109(a) that the logbook line can give is in the list.
+  for (const item of Object.keys(FAMILIES.experience.items)) assert.ok(codesIn('61.109').includes(`61.109${item}`), item);
+  for (const l of LISTS) {
+    const all = [...listItems(l), ...(l.optional?.items || [])];
+    assert.equal(new Set(all.map(i => itemKey(l, i))).size, all.length, l.id);
+    assert.ok(all.every(i => i.code && i.text), l.id);
+    for (const i of all) if (i.replaces) assert.ok(all.some(o => o.code === i.replaces), i.code);
+  }
+});
+
+test('training checklist: hours are read with a point or a comma', () => {
+  assert.deepEqual(['12.5', '12,5', ' 3 ', '', undefined, '.5'].map(readHours), [12.5, 12.5, 3, 0, 0, 0.5]);
+  assert.deepEqual(['abc', '1.2.3', '-4', '.', '3h'].map(readHours), [null, null, null, null, null]);
+  const night = listItems(findList('61.109')).find(i => i.code === '(a)(2)');
+  assert.deepEqual(['', '1.7', '2,96', '3', '3.4', 'abc'].map(t => hoursLeft(night, t)), [3, 1.3, 0.04, 0, 0, 3]);
+});
+
+test('training checklist: what is missing, and what follows from other items', () => {
+  const l = findList('61.109');
+  const hours = Object.fromEntries(listItems(l).filter(i => i.hours).map(i => [itemKey(l, i), String(i.hours)]));
+  const flights = listItems(l).filter(i => !i.hours).map(i => itemKey(l, i));
+  assert.equal(missingIn(l, [], {}).length, 12);
+  assert.deepEqual(missingIn(l, flights, { ...hours, '61.109:(a)(3)': '2.9' }).map(i => i.code), ['(a)(3)']);
+  assert.equal(missingIn(l, flights, hours).length, 0);
+  // 61.103(g) is complete when 61.109 is.
+  const general = findList('61.103');
+  const g = listItems(general).find(i => i.code === '(g)');
+  assert.ok(!isFound(general, g, [...flights, '61.103:(g)'], {}));
+  assert.ok(isFound(general, g, flights, hours));
+  // Repeated flights within 50 NM need no endorsement for each flight, 61.93(b)(2)(iv).
+  const xc = findList('61.93');
+  const missing = found => missingIn(xc, found, {}).map(i => i.code);
+  assert.ok(missing([]).includes('(c)(3)'));
+  assert.ok(!missing(['61.93:(b)(2)']).includes('(c)(3)') && missing(['61.93:(b)(2)']).includes('(c)(1,2)'));
+  assert.ok(missing(['61.93:(b)(1)']).includes('(c)(3)'));
 });

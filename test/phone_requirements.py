@@ -1,0 +1,36 @@
+# Checks the Training checklist in Edge at 320 px wide. Usage: python test/phone_requirements.py [address], next to phone.py.
+import sys
+from playwright.sync_api import sync_playwright
+URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:4173/'
+SHOTS=sys.argv[2] if len(sys.argv)>2 else None
+errs=[]
+with sync_playwright() as p:
+    b=p.chromium.launch(channel='msedge',headless=True)
+    g=b.new_page(viewport={'width':320,'height':640});g.set_default_timeout(8000);g.on('pageerror',lambda e:errs.append(str(e)))
+    fits=lambda:g.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    shot=lambda n:SHOTS and g.screenshot(path=f'{SHOTS}/{n}.png',full_page=True)
+    bar=lambda n:g.locator('#bar').get_by_role('button',name=n).click()
+    open_=lambda i:g.locator(f'.option[data-id="{i}"]').click()
+    found=lambda:g.locator('#found').inner_text().replace('\n',' ')
+    status=lambda i:g.locator(f'.option[data-id="{i}"] small').inner_text()
+    g.goto(URL);g.get_by_role('button',name='Continue').click()
+    print('buttons',g.locator('#nav button:visible').all_inner_texts(),'| fits',fits());g.locator('#nav-requirements').click();shot('q0')
+    print('lists',g.locator('#requirements-view .option').count(),'| fits',fits())
+    wide=[]
+    for i in ('61.103','61.105','61.87','61.93','61.107','61.109'):
+        open_(i)
+        if not fits(): wide.append(i)
+        shot('q'+i)
+        for k in range(g.locator('[data-do=found]').count()): g.locator('[data-do=found]').nth(k).click()
+        print(i,found().encode('ascii','replace').decode());bar('Back')
+    print('too wide',wide)
+    open_('61.109')
+    f=lambda k:g.locator(f'[data-hours="61.109:{k}"]')
+    f('(a)(2)').press_sequentially('1.7');print('night',g.locator('[data-left="61.109:(a)(2)"]').inner_text(),'| focus kept',f('(a)(2)').input_value()=='1.7')
+    f('(a)(3)').fill('x');print('no number',g.locator('[data-left="61.109:(a)(3)"]').inner_text())
+    for k,v in (('total','41'),('dual','25'),('(a)(1)','3'),('(a)(2)','3,1'),('(a)(3)','3'),('(a)(4)','3'),('(a)(5)','10'),('(a)(5)(i)','5')): f(k).fill(v)
+    print('all hours',found());bar('Back');print('status',status('61.109'),'|',status('61.103'))
+    open_('61.109');print('Back kept',f('total').input_value());bar('Clear');print('Clear',f('total').input_value()=='',found()[:20]);bar('Back');print('other lists kept',status('61.105'),'|',status('61.103'))
+    g.locator('#nav-home').click();print('Home asks',g.locator('#ask').is_visible());g.get_by_role('button',name='Erase').click();g.get_by_role('button',name='Continue').click();g.locator('#nav-requirements').click();print('erased',status('61.105'))
+    b.close()
+print('errors',errs)

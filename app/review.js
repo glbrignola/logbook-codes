@@ -4,6 +4,7 @@ import { GROUND, FLIGHT, SOLO, ACS } from './data.js';
 import { ENDORSEMENTS, ENDORSEMENT_GROUPS } from './endorsements.js';
 import { CHECK_ITEMS, STAGES } from './checklist.js';
 import { TRAININGS, trainingItems } from './additional.js';
+import { LISTS, itemCode } from './requirements.js';
 import { FAMILY_KEYS, describe } from './logic.js';
 
 // A block has a heading and one of: `text`, `list` (sentences), or `codes` (a code with its meaning).
@@ -56,6 +57,17 @@ const stageItem = s => {
   };
 };
 
+const listItem = l => ({
+  id: `list-${l.id}`, title: `${l.id} ${l.title}`, sub: 'Training checklist',
+  blocks: filled([
+    block('Explanation', { text: l.help }),
+    ...[...l.groups, ...(l.optional ? [l.optional] : [])].map(g => block(g.title, {
+      codes: g.items.map(i => [itemCode(l, i), [i.hours ? `${i.text}: ${i.hours} hours` : i.text, i.note].filter(Boolean).join('. ')]),
+    })),
+    block('Good to know', { list: l.also }),
+  ]),
+});
+
 const trainingItem = t => ({
   id: `training-${t.id}`, title: t.title, sub: t.rule,
   blocks: filled([
@@ -82,6 +94,8 @@ export const PARTS = [
     items: STAGES.filter(s => !s.confirmed).map(stageItem) },
   { id: 'trainings', title: 'Additional training and flight review', help: 'Are these the right items and codes for a pilot who already has a certificate?',
     items: TRAININGS.filter(t => !t.confirmed).map(trainingItem) },
+  { id: 'lists', title: 'Training checklist', help: 'Is this what you check in the logbook of a student?',
+    items: LISTS.filter(l => !l.confirmed).map(listItem) },
 ].filter(p => p.items.length);
 
 // A short number for what the instructor saw. When the app changes an item, its old answer no longer counts.
