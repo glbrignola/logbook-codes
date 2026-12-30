@@ -116,5 +116,5 @@ a { color: var(--accent); }
 .steps { margin-bottom: 8px; }
 .field textarea { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; font-size: 17px; color: var(--text); border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
 .buttons { display: flex; gap: 8px; }
-.buttons .plain { min-width: 90px; }
+.buttons .plain { min-width: 72px; }
 .buttons .plain:disabled { opacity: .4; }

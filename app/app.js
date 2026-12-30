@@ -36,9 +36,9 @@ let choice = isBuilt(state.program) ? state.program : DEFAULT_PROGRAM;
 
 function load() {
   try {
-    return { ...EMPTY, ...JSON.parse(localStorage.getItem(STORE)) };
+    return { ...structuredClone(EMPTY), ...JSON.parse(localStorage.getItem(STORE)) };
   } catch {
-    return { ...EMPTY };
+    return structuredClone(EMPTY);
   }
 }
 
@@ -68,9 +68,6 @@ function render() {
   $('codes-view').hidden = view !== 'codes';
   $('lookup-view').hidden = view !== 'lookup';
   $('endorse-view').hidden = view !== 'endorse';
-  // On the list of trainings Home would do nothing, and it is the only button there.
-  $('nav-home').hidden = additional && view === 'lesson' && !state.training.id;
-  $('nav-home').ariaCurrent = view === 'lesson' && !additional ? 'page' : null;
   $('checklist-view').hidden = view !== 'checklist';
   $('sources-view').hidden = view !== 'sources';
   $('nav-checklist').ariaCurrent = view === 'checklist' ? 'page' : null;
@@ -365,8 +362,9 @@ function renderBar(r) {
       <button type="button" class="primary" data-do="open" ${built ? '' : 'disabled'}>Continue</button>`;
     return;
   }
-  // Back goes one step back and Home to the first page; both keep everything. Only Clear erases.
-  const back = (action, id) => `<button type="button" class="primary" data-do="${action}" data-id="${id}">Back</button>`;
+  // Back goes to the previous level and keeps everything. Clear erases what belongs to the open screen. Home, in the upper
+  // bar, erases everything and goes to the first page.
+  const back = (action, id, kind = 'primary') => `<button type="button" class="${kind}" data-do="${action}" data-id="${id}">Back</button>`;
   const clear = (off = false) => `<button type="button" class="plain" data-do="clear" data-id="all" ${off ? 'disabled' : ''}>Clear</button>`;
   const buttons = (...list) => `<div class="buttons">${list.join('')}</div>`;
   if (view === 'endorse' && situation) {
@@ -380,12 +378,12 @@ function renderBar(r) {
   if (isAdditional()) {
     const t = findTraining(state.training.id);
     $('bar').innerHTML = t ? `<p class="preview">${trainingLines(t, state.training.done).join(', ') || 'Tick what was done in the lesson.'}</p>
-      ${buttons(clear(), back('training', ''))}` : '<p class="chosen">Choose the training.</p>';
+      ${buttons(clear(), back('training', ''))}` : back('view', 'start');
     return;
   }
   const empty = !r.codes.length;
   $('bar').innerHTML = `<p class="preview">${empty ? 'Tick what was done in the lesson.' : r.lines.join(', ')}</p>
-    ${buttons(clear(!state.picked.length), `<button type="button" class="primary" data-do="view" data-id="codes" ${empty ? 'disabled' : ''}>Show codes</button>`)}`;
+    ${buttons(clear(!state.picked.length), back('view', 'start', 'plain'), `<button type="button" class="primary" data-do="view" data-id="codes" ${empty ? 'disabled' : ''}>Show codes</button>`)}`;
 }
 
 async function copy(button) {
@@ -417,7 +415,7 @@ function clearTraining(t) {
 }
 
 function clearLesson() {
-  state = { ...EMPTY, program: state.program, endorse: state.endorse, training: state.training, lesson: state.lesson };
+  state = { ...structuredClone(EMPTY), program: state.program, endorse: state.endorse, training: state.training, lesson: state.lesson };
   view = 'lesson';
   $('search').value = '';
 }
@@ -438,8 +436,9 @@ const actions = {
   choose: id => { choice = changeProgram(choice, ...id.split(':')); },
   open: () => {
     if (!isBuilt(choice)) return;
+    // Complex, for example, is in both trainings: another training starts with nothing confirmed.
+    if (state.program !== choice) state.endorse = { ...state.endorse, confirmed: [] };
     state.program = choice;
-    state.endorse = { ...state.endorse, confirmed: [] }; // Complex, for example, is in both trainings.
     view = 'lesson';
     scrollTo(0, 0);
   },
@@ -461,7 +460,6 @@ const actions = {
   endorse: id => {
     view = 'endorse';
     situation = id;
-    state.endorse.confirmed = []; // It may be another student: every condition is confirmed again.
     scrollTo(0, 0);
   },
   endorseConfirm: id => {
@@ -469,10 +467,19 @@ const actions = {
     state.endorse.confirmed = confirmed.includes(id) ? confirmed.filter(c => c !== id) : [...confirmed, id];
   },
   expires: id => { state.endorse.expires = id === 'yes'; },
+  // Starts again: everything that was filled in is erased. Only the choice of the training and the instructor's own kind of
+  // certificate stay.
   home: () => {
-    actions.view('lesson');
-    state.training = { ...state.training, id: null };
+    const { program, endorse } = state;
+    state = { ...structuredClone(EMPTY), program };
+    state.endorse.expires = endorse.expires;
+    earlier = [];
+    reviewDate = '';
+    seen = {};
+    stage = null;
     $('search').value = '';
+    $('lookup').value = '';
+    actions.view('start');
   },
   clear: () => {
     if (view === 'endorse') clearEndorsements(findSituation(situation).list);
