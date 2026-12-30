@@ -127,9 +127,11 @@ Update button when they differ.
     a later option, together with a login. 61.109 asks for the hours and shows what is left. 61.103(g) follows from the
     61.109 list, and repeated flights within 50 NM replace the endorsement for each flight. It never says a student is ready.
 28. An item that is in both checklists is one box (`same` in `requirements.js`, stored in `seen`): ticked or cleared in one
-    place, it changes everywhere. Its Open button goes to that endorsement, and Back returns to the same place. The
-    conditions above an endorsement text and the lesson ticks are not linked: with a condition the instructor certifies
-    something himself (see 5), and a lesson is not the whole training.
+    place, it changes everywhere. Its Open button goes to that endorsement, and Back returns to the same place. Such a
+    box and the conditions of its endorsement are one thing too (decided by the user): ticking the box confirms every
+    condition, and without one of them the box is empty. A.6 and A.7 share one box. A date that is too old is shown with the
+    endorsement. Additional training has its own conditions, not linked. The lesson ticks are not linked: a lesson is not
+    the whole training.
 
 ## Sources
 

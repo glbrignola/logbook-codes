@@ -5,7 +5,7 @@ import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, train
 import {
   ENDORSEMENTS, ENDORSEMENT_GROUPS, ENDORSEMENTS_SOURCE, allConfirmed, conditionsOf, fieldKey, fieldsOf, findSituation, labelOf, searchEndorsements, textParts,
 } from './endorsements.js';
-import { CHECK_ITEMS, STAGES, dateStatus, stillNeeded } from './checklist.js';
+import { CHECK_ITEMS, STAGES, dateStatus, itemOf, setItem, stillNeeded, toggleCondition } from './checklist.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from './additional.js';
 import { LISTS, allItems, findList, foundKeys, hoursLeft, isFound, itemKey, listItems, missingIn, readHours } from './requirements.js';
 import { SOURCES, SOURCES_KEY, dayOf, handCheckDue, questionsFor, readChanges, showDate } from './sources.js';
@@ -212,10 +212,15 @@ function endorsementCard(id, when) {
   const { confirmed } = state.endorse;
   const ready = allConfirmed(id, confirmed, aircraftKinds());
   const fields = fieldsOf(id).filter(f => f.key !== 'model');
+  // The date in the checklist can say that the training is too old, also when every condition is ticked.
+  const item = isAdditional() ? null : itemOf(id);
+  const status = item && seen[item]?.date ? dateStatus(item, seen[item].date, dayOf(new Date())) : null;
+  const tooOld = status && !status.ok ? status.text : '';
   return `<section class="card ${ready ? '' : 'attention'}" id="text-${id}">
       <h2>${e.title}</h2>
       <p class="note"><b>${e.rule}</b> · ${e.ac} in the circular</p>
       ${when ? `<p class="note">${when}</p>` : ''}
+      ${tooOld ? `<p class="note draft"><b>${tooOld}</b> See the date in the checklist.</p>` : ''}
       ${conditionsOf(id, aircraftKinds()).map((text, i) => check('endorseConfirm', `${id}:${i}`, confirmed.includes(`${id}:${i}`), text)).join('')}
       ${ready ? `${fields.map(f => (f.key === 'a69.date' ? reviewInput() : fieldInput(f))).join('')}
         <p class="endorsement">${endorsementText(id, e.text)}</p>
@@ -481,6 +486,15 @@ async function copy(button) {
 }
 
 // What Clear erases: only what belongs to the screen that is open.
+// Ticks or unticks boxes that belong to an endorsement, with the conditions of that endorsement.
+function setSeen(items, on) {
+  for (const item of items) {
+    if (on) seen[item] ||= {};
+    else delete seen[item];
+    state.endorse.confirmed = setItem(state.endorse.confirmed, item, on);
+  }
+}
+
 function clearEndorsements(ids) {
   const keep = key => key !== 'model' && !ids.some(id => key.startsWith(`${id}:`) || key.startsWith(`${id}.`));
   state.endorse = {
@@ -525,9 +539,12 @@ const actions = {
   choose: id => { choice = changeProgram(choice, ...id.split(':')); },
   open: () => {
     if (!isBuilt(choice)) return;
-    // Complex, for example, is in both trainings: another training starts with nothing confirmed.
-    if (state.program !== choice) state.endorse = { ...state.endorse, confirmed: [] };
+    // Complex, for example, is in both trainings: another training starts with nothing confirmed. The boxes of the checklists
+    // are only about Private Pilot, and bring their conditions back there.
+    const other = state.program !== choice;
+    if (other) state.endorse = { ...state.endorse, confirmed: [] };
     state.program = choice;
+    if (other && !isAdditional()) setSeen(Object.keys(seen), true);
     view = 'lesson';
     scrollTo(0, 0);
   },
@@ -541,7 +558,7 @@ const actions = {
   },
   trainedEarlier: id => { earlier = earlier.includes(id) ? earlier.filter(d => d !== id) : [...earlier, id]; },
   stage: id => { stage = id; },
-  seen: id => { if (seen[id]) delete seen[id]; else seen[id] = {}; },
+  seen: id => setSeen([id], !seen[id]),
   // Renders first: the checklist has to be on the screen before the page can go there.
   toChecklist: () => {
     actions.view('endorse');
@@ -578,7 +595,14 @@ const actions = {
   },
   endorseConfirm: id => {
     const { confirmed } = state.endorse;
-    state.endorse.confirmed = confirmed.includes(id) ? confirmed.filter(c => c !== id) : [...confirmed, id];
+    if (isAdditional()) {
+      state.endorse.confirmed = confirmed.includes(id) ? confirmed.filter(c => c !== id) : [...confirmed, id];
+      return;
+    }
+    const now = toggleCondition(confirmed, id);
+    state.endorse.confirmed = now.confirmed;
+    if (now.done) seen[now.item] ||= {};
+    else delete seen[now.item];
   },
   expires: id => { state.endorse.expires = id === 'yes'; },
   // Starts again: everything that was filled in is erased. Only the choice of the training and the instructor's own kind of
@@ -601,15 +625,18 @@ const actions = {
     actions.view('start');
   },
   clear: () => {
-    if (view === 'endorse' && situation) clearEndorsements(findSituation(situation).list);
-    else if (view === 'endorse') {
-      seen = {};
+    if (view === 'endorse' && situation) {
+      const { list } = findSituation(situation);
+      clearEndorsements(list);
+      setSeen(list.map(itemOf), false);
+    } else if (view === 'endorse') {
+      setSeen(Object.keys(CHECK_ITEMS), false);
       stage = null;
     } else if (view === 'requirements') {
       const other = key => openList && !key.startsWith(`${openList}:`);
       ticked = ticked.filter(other);
-      const own = LISTS.filter(l => !openList || l.id === openList).flatMap(allItems).map(i => i.same);
-      seen = Object.fromEntries(Object.entries(seen).filter(([id]) => !own.includes(id)));
+      const own = LISTS.filter(l => !openList || l.id === openList).flatMap(allItems).map(i => i.same).filter(Boolean);
+      setSeen(own, false);
       typedHours = Object.fromEntries(Object.entries(typedHours).filter(([key]) => other(key)));
     } else if (view === 'lookup') $('lookup').value = '';
     else if (isAdditional()) clearTraining(openTraining());

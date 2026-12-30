@@ -41,5 +41,13 @@ with sync_playwright() as p:
     g.locator('#nav-requirements').click();open_('61.87');print('the other way',g.locator('main:not([hidden]) [data-do=seen][data-id=pretest]').is_checked(),'| too old counts as missing','(n)' in found(),'| fits',fits());shot('l3')
     e=g.locator('#requirements-view [data-do=seen][data-id=solo]');e.scroll_into_view_if_needed();spot=lambda:e.evaluate('e=>e.getBoundingClientRect().top');was=spot();e.click();print('page does not jump after a tick',abs(spot()-was)<3)
     bar('Clear');g.locator('#nav-endorse').click();g.locator('[data-do=stage][data-id=first]').click();print('Clear cleared both',not(box('pretraining') or box('solo') or box('pretest')))
+    g.locator('#nav-requirements').click();open_('61.87');pre=lambda:g.locator('#requirements-view [data-do=seen][data-id=pretest]');cond=lambda:[g.locator(f'#endorse-view [data-id="a3:{k}"]').is_checked() for k in range(3)]
+    go=lambda:g.locator('#requirements-view [data-id="first-solo:a3"]').click()
+    pre().click();go();print('box ticks its conditions',cond(),'| text shown',g.locator('#text-a3 .endorsement').count()==1);shot('m1')
+    g.locator('[data-id="a3:1"]').click();bar('Back');print('one condition less: box empty',not pre().is_checked(),'(b)' in found());go();print('the others stay',cond());g.locator('[data-id="a3:1"]').click();bar('Back');print('complete again: box ticked',pre().is_checked())
+    pre().click();go();print('box empty: conditions empty',cond());bar('Back');pre().click();go();bar('Clear');bar('Back');print('Clear at the endorsement clears the box',not pre().is_checked())
+    pre().click();bar('Clear');go();print('Clear in the list clears the conditions',cond());bar('Back')
+    g.locator('#requirements-view [data-do=seen][data-id=solo]').click();g.locator('#nav-endorse').click();g.locator('[data-do=stage][data-id=first]').click();g.locator('[data-date=solo]').fill('2026-01-01');g.locator('#endorse-view [data-id="first-solo:a6"]').click()
+    print('too old is shown',g.locator('#text-a6 .draft').inner_text(),'| fits',fits());shot('m2');bar('Clear')
     b.close()
 print('errors',errs)
