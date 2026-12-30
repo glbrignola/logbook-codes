@@ -16,7 +16,7 @@
     <div>
       <h1>Logbook Codes</h1>
       <p id="tagline">Part 61 codes for flight instructors</p>
-      <button type="button" id="program" data-do="view" data-id="start" hidden></button>
+      <p id="program" hidden></p>
       <div class="status"><p id="version" role="status"></p><button type="button" id="sources" data-do="view" data-id="sources" hidden>Sources</button></div>
     </div>
     <nav id="nav" hidden>
@@ -61,6 +61,15 @@
   <main id="sources-view" hidden></main>
 
   <footer id="bar"></footer>
+
+  <dialog id="ask" aria-labelledby="ask-title">
+    <h2 id="ask-title">Erase everything and start again?</h2>
+    <p class="note">All ticks and everything you filled in will be gone. Use Back to go back without erasing.</p>
+    <div class="buttons">
+      <button type="button" class="plain" data-do="cancel" autofocus>Cancel</button>
+      <button type="button" class="primary" data-do="erase">Erase</button>
+    </div>
+  </dialog>
   <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -71,7 +71,7 @@ Update button when they differ.
     61.87(c) is only in this look-up (see 13).
 15. The start page chooses category (61.5(b)(1)), class (61.5(b)(2-4)) and training: Private (subpart E), Commercial
     (subpart F), Instrument (61.65) or Additional training (61.31). What is not built is shown as "Not available yet" and
-    cannot be opened. The app remembers the choice; Change in the upper bar opens the page again and keeps the ticks.
+    cannot be opened. The app remembers the choice; Back opens the page again and keeps the ticks.
     All seven categories of 61.5(b) are listed. Rocket is not one of them. Glider and powered-lift have no classes, so the
     class step is skipped. The instrument rating exists only for airplane, helicopter and powered-lift; subpart F has
     nothing for powered parachute and weight-shift-control. 61.31(e,f,i) are for airplanes only, (j) for gliders only,
@@ -109,7 +109,7 @@ Update button when they differ.
     because they are about Private Pilot. Left out: night vision goggles, simplified flight controls, type-specific
     training (the circular has no sample text), and the instrument proficiency check (belongs with Instrument).
 24. Buttons, decided by the user. Home (top): goes to the first page, where category, class and training are chosen, and
-    erases everything that was filled in. Back (bottom): goes to the previous level and keeps everything; from the lesson
+    erases everything that was filled in; when there is something to erase, it asks first. Back (bottom): goes to the previous level and keeps everything; from the lesson
     or the list of trainings that is the first page. Clear (bottom): erases the open screen and the data behind it. Only the
     chosen training and the instructor's kind of certificate survive Home. In the list, a training with ticks shows
     "started".

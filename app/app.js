@@ -59,7 +59,7 @@ function render() {
   $('nav').hidden = view === 'start';
   $('tagline').hidden = view !== 'start';
   $('program').hidden = view === 'start';
-  $('program').innerHTML = view === 'start' ? '' : `${readProgram(state.program).title} <b>Change</b>`;
+  $('program').textContent = view === 'start' ? '' : readProgram(state.program).title;
   const additional = isAdditional();
   $('lesson-view').hidden = view !== 'lesson' || additional;
   $('training-view').hidden = view !== 'lesson' || !additional;
@@ -414,6 +414,10 @@ function clearTraining(t) {
   clearEndorsements([t.endorsement]);
 }
 
+// Whether Home would erase something. The kind of lesson and the search are not worth a question.
+const hasData = () => Boolean(state.picked.length || state.training.done.length || earlier.length || reviewDate
+  || state.endorse.confirmed.length || Object.values(state.endorse.fields).some(Boolean) || Object.keys(seen).length || $('lookup').value.trim());
+
 function clearLesson() {
   state = { ...structuredClone(EMPTY), program: state.program, endorse: state.endorse, training: state.training, lesson: state.lesson };
   view = 'lesson';
@@ -469,7 +473,10 @@ const actions = {
   expires: id => { state.endorse.expires = id === 'yes'; },
   // Starts again: everything that was filled in is erased. Only the choice of the training and the instructor's own kind of
   // certificate stay.
-  home: () => {
+  home: () => { if (hasData()) $('ask').showModal(); else actions.erase(); },
+  cancel: () => $('ask').close(),
+  erase: () => {
+    $('ask').close();
     const { program, endorse } = state;
     state = { ...structuredClone(EMPTY), program };
     state.endorse.expires = endorse.expires;
@@ -497,7 +504,7 @@ document.addEventListener('click', e => {
   if (el.dataset.do === 'copy') { copy(el); return; }
   if (el.dataset.do === 'update') { update(el); return; }
   const { do: action, id } = el.dataset;
-  const restore = ['view', 'home', 'clear', 'open', 'endorse', 'openText', 'training'].includes(action) ? null : keepPlace(el);
+  const restore = ['view', 'home', 'cancel', 'erase', 'clear', 'open', 'endorse', 'openText', 'training'].includes(action) ? null : keepPlace(el);
   actions[action](id);
   render();
   restore?.();
