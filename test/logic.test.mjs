@@ -6,6 +6,7 @@ import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, train
 import { ENDORSEMENTS, ENDORSEMENT_GROUPS, allConfirmed, fieldsOf, searchEndorsements, textParts } from '../app/endorsements.js';
 import { CHECK_ITEMS, STAGES, dateStatus, lastDay, stillNeeded } from '../app/checklist.js';
 import { SOURCES, handCheckDue, questionsFor, readChanges, showDate } from '../app/sources.js';
+import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from '../app/additional.js';
 import { lookUp } from '../app/lookup.js';
 import { PARTS, answerOf, doneIn, mark, nextOpen, report } from '../app/review.js';
 import { FAMILIES, GROUND, FLIGHT, SOLO, ACS, SITUATIONS, CHECKED } from '../app/data.js';
@@ -347,9 +348,9 @@ test('ACS codes: a detailed code that is not listed gives its task', () => {
   for (const text of ['PA.X.A.K1', 'PA.']) assert.equal(find(text).task, undefined, text);
 });
 
-test('start page: only Private Pilot, airplane, single-engine land is available', () => {
+test('start page: only Private Pilot and Additional training for airplane, single-engine land are available', () => {
   const built = CATEGORIES.flatMap(c => c.classes.flatMap(k => trainingsFor(c, k).filter(t => t.built).map(t => `${c.id}/${k.id}/${t.id}`)));
-  assert.deepEqual(built, [DEFAULT_PROGRAM]);
+  assert.deepEqual(built, [DEFAULT_PROGRAM, 'airplane/asel/additional']);
   assert.equal(readProgram(DEFAULT_PROGRAM).title, 'Private Pilot, airplane, single-engine land');
   assert.ok(!isBuilt('airplane/amel/private') && !isBuilt(null));
 });
@@ -384,6 +385,7 @@ test('start page: instrument and commercial only where Part 61 has them', () => 
   assert.deepEqual(having('commercial'), ['airplane', 'rotorcraft', 'glider', 'lta', 'poweredlift']);
 });
 
+const privatePilot = Object.keys(ENDORSEMENTS).filter(id => !ENDORSEMENTS[id].additional);
 const circular = new URL('../local/ac61-65k.txt', import.meta.url);
 test('endorsements: the texts are those of AC 61-65K, word for word', { skip: !existsSync(circular) && 'the circular is only on the development computer' }, () => {
   const plain = text => text.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ');
@@ -399,7 +401,9 @@ test('endorsements: the texts are those of AC 61-65K, word for word', { skip: !e
 
 test('endorsements: every one is offered once, and every blank is known', () => {
   const listed = ENDORSEMENT_GROUPS.flatMap(g => g.items.flatMap(s => s.list));
-  assert.deepEqual([...listed].sort(), Object.keys(ENDORSEMENTS).sort());
+  assert.deepEqual([...listed].sort(), privatePilot.sort());
+  const elsewhere = Object.keys(ENDORSEMENTS).filter(id => ENDORSEMENTS[id].additional);
+  assert.ok(elsewhere.every(id => TRAININGS.some(t => t.endorsement === id)));
   assert.equal(listed.length, 20);
   for (const [id, e] of Object.entries(ENDORSEMENTS)) {
     assert.ok(e.conditions.length && e.rule && e.title, id);
@@ -432,7 +436,7 @@ test('endorsements: search by word, circular number and regulation', () => {
 
 test('checklist: every endorsement is in it, and every item opens a situation that holds it', () => {
   const items = Object.entries(CHECK_ITEMS);
-  assert.deepEqual(items.flatMap(([, i]) => i.ids).sort(), Object.keys(ENDORSEMENTS).sort());
+  assert.deepEqual(items.flatMap(([, i]) => i.ids).sort(), privatePilot.sort());
   const situation = id => ENDORSEMENT_GROUPS.flatMap(g => g.items).find(s => s.id === id);
   for (const [id, i] of items) assert.ok(situation(i.open).list.some(e => i.ids.includes(e)), id);
   for (const s of STAGES) {
@@ -515,4 +519,42 @@ test('review: an answer counts until the item changes, and Change needs an expla
   assert.deepEqual([nextOpen(part, answers), nextOpen(part, answers, 2), nextOpen(part, answers, 3)], [2, 3, 2]);
   assert.equal(nextOpen({ items: items.slice(0, 2) }, answers), -1);
   assert.equal(report(answers, '30', [part]), 'Logbook Codes review, version 30\n\nPart: 2 of 4 done\nCorrect: one\nChange two (TWO): remove 61.105(b)(12)\nChange three (THREE): no explanation yet');
+});
+
+test('additional training: the logbook line has one entry per paragraph', () => {
+  const line = (id, done) => trainingLines(findTraining(id), done).join(', ');
+  assert.equal(line('tailwheel', ['61.31(i)(1):iii', '61.31(i)(1):i']), '61.31(i)(1)(i,iii)');
+  assert.equal(line('altitude', ['61.31(g)(2):iii', '61.31(g)(1):iii', '61.31(g)(1):ix']), '61.31(g)(1)(iii,ix), 61.31(g)(2)(iii)');
+  assert.equal(line('complex', ['61.31(e)(1)(i):ground']), '61.31(e)(1)(i)');
+  assert.equal(line('highperf', ['61.31(f)(1)(i):ground', '61.31(f)(1)(i):flight']), '61.31(f)(1)(i)');
+  assert.equal(line('review', ['61.56(a):1', '61.56(a):2']), '61.56(a)(1,2)');
+  assert.equal(line('review', ['61.31(i)(1):i']), '');
+});
+
+test('additional training: earlier lessons count for the endorsement, not for the line', () => {
+  const t = findTraining('tailwheel');
+  const missing = (done, earlier) => trainingMissing(t, done, earlier).map(i => i.code);
+  assert.deepEqual(missing([], []), ['61.31(i)(1)(i)', '61.31(i)(1)(ii)', '61.31(i)(1)(iii)']);
+  assert.deepEqual(missing(['61.31(i)(1):i'], ['61.31(i)(1):ii']), ['61.31(i)(1)(iii)']);
+  assert.deepEqual(missing(['61.31(i)(1):i', '61.31(i)(1):iii'], ['61.31(i)(1):ii']), []);
+});
+
+test('additional training: every training has its endorsement, items and exceptions', () => {
+  assert.equal(new Set(TRAININGS.map(t => t.id)).size, 5);
+  for (const t of TRAININGS) {
+    const e = ENDORSEMENTS[t.endorsement];
+    assert.ok(e.rule.startsWith(t.rule), t.id);
+    assert.ok(t.help && t.except.length, t.id);
+    const keys = trainingItems(t).map(i => i.key);
+    assert.equal(new Set(keys).size, keys.length, t.id);
+    assert.ok(trainingItems(t).every(i => i.code.startsWith(t.rule) && i.text), t.id);
+  }
+  assert.deepEqual(findTraining('altitude').groups.map(g => Object.keys(g.items).length), [9, 3]);
+  assert.deepEqual(fieldsOf('a69'), [{ key: 'a69.date', label: 'Date of the review' }]);
+});
+
+test('additional training: a flight review counts through the 24th calendar month after it', () => {
+  assert.equal(reviewLastDay('2026-01-10'), '2028-01-31');
+  assert.equal(reviewLastDay('2026-02-28'), '2028-02-29');
+  assert.equal(reviewLastDay('2026-12-31'), '2028-12-31');
 });

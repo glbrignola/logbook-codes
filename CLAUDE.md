@@ -10,6 +10,7 @@ The app stores no student data; only the current ticks and the details of the fl
 - `app/programs.js`: the choices on the start page (category, class, training) and which of them are built
 - `app/endorsements.js`: the endorsements, their conditions and their search
 - `app/checklist.js`: which endorsements a student should have at each stage, and until when they are valid
+- `app/additional.js`: Additional training: what each one asks for, with codes, exceptions and its endorsement
 - `app/sources.js`: the documents and versions behind the app, and the check for changes
 - `app/logic.js`: builds the logbook line; no screen code
 - `app/lookup.js`: the reverse, from pasted codes to the topics that go with them
@@ -18,7 +19,8 @@ The app stores no student data; only the current ticks and the details of the fl
 - `app/sw.js`: makes the app work offline. Add every new app file to its list (a test checks this)
 - `test/`: `npm test`. The instructor's real entries are test cases and must always match exactly (without 61.93(e), see
   decision 10). `python test/phone.py [address]` checks the screens in Edge at phone size, also offline;
-  `python test/phone_review.py [address]` checks the review page. Run both at the same time
+  `python test/phone_review.py [address]` checks the review page, `phone_additional.py` Additional
+  training. Run them at the same time
 - `local/`: not in Git. `acs6c.txt` is the text of the ACS, to look up codes; `ac61-65k.txt` that of the endorsement circular
 - `npm start`: runs the app on http://localhost:4173
 - `.github/workflows/pages.yml`: every push to `main` runs the tests and publishes `app/` to GitHub Pages.
@@ -29,9 +31,10 @@ The app stores no student data; only the current ticks and the details of the fl
 Public app: https://glbrignola.github.io/logbook-codes/
 
 1. Change the app; add or update tests. New or changed codes: check the source first.
-2. `npm test`, `test/phone.py` and `test/phone_review.py` on the local app, at the same time. Look at a screenshot when a screen changed (320 px wide must fit).
+2. `npm test` and the three `test/phone*.py` on the local app, at the same time. Look at a screenshot when a screen changed
+   (320 px wide must fit).
 3. Commit and push to `main`: this publishes the next version. Put `[skip ci]` in the message when only notes changed.
-4. Wait for the run (`gh run list`), then both phone checks with the address
+4. Wait for the run (`gh run list`), then the three phone checks with the address
    https://glbrignola.github.io/logbook-codes/.
 
 ## Version
@@ -92,11 +95,19 @@ Update button when they differ.
     endorsements, so the app takes the safe reading and says so.
 
 21. Ground rule for the structure: category, then class, then training. A new training gets its own codes, endorsements and
-    checklist, and is added to `BUILT` in `programs.js`. The data files now hold only Private Pilot, single-engine land.
+    checklist, and is added to `BUILT` in `programs.js`. `data.js` and `checklist.js` hold only Private
+    Pilot, single-engine land; `additional.js` holds Additional training for the same class.
 22. The instructor reviews the drafts on a page of its own, `review.html`, not linked from the app. It lists everything
     without `confirmed: true` (endorsements, activities, stages). His answers stay on his phone; he copies them into a
     message. When an item changes in the app, its old answer no longer counts and he is asked to look again. After an answer:
     check a change against the regulation first, then set `confirmed: true`, and the item leaves the page.
+23. Additional training is for pilots who already have a certificate: complex, high-performance, tailwheel, high altitude and
+    the flight review (61.56). One screen per training: what was done in this lesson gives the logbook line; what was done
+    in earlier lessons is ticked separately and counts only for the endorsement, which appears when nothing is missing.
+    The lesson ticks are kept on the device; earlier lessons, conditions and the date of the review are not. Endorsements
+    with `additional: true` are not offered under Private Pilot. Look up, Endorsements and Checklist are hidden here,
+    because they are about Private Pilot. Left out: night vision goggles, simplified flight controls, type-specific
+    training (the circular has no sample text), and the instrument proficiency check (belongs with Instrument).
 
 ## Sources
 
@@ -115,14 +126,16 @@ Never add a code from memory: check it against the source and update `CHECKED` i
 - All activities without `confirmed: true` in `data.js` are a draft
 - All situations in `data.js` are a draft
 - The stages in `checklist.js` are a draft (`confirmed: true` on a stage after the review)
-- All 20 endorsements and their conditions are a draft (`confirmed: true` in `endorsements.js` after the review)
+- All 22 endorsements and their conditions are a draft (`confirmed: true` in `endorsements.js` after the review)
+- The five trainings in `additional.js` are a draft
 - Medical topics (hypoxia, disorientation, fitness to fly) give 61.105(b)(12), the closest line; the regulation has none for them
 
 ## Open
 
-- The instructor reviews on https://glbrignola.github.io/logbook-codes/review.html: 20 endorsements, 65 activities, 6 stages.
+- The instructor reviews on https://glbrignola.github.io/logbook-codes/review.html: 22 endorsements, 65 activities, 6 stages,
+  5 additional trainings.
   The situations are not on that page. Process the text he sends back as decision 22 says
-- Next for endorsements: let a lesson point to a matching endorsement, after the instructor has used the screen. High
-  altitude (A.74) belongs under Additional training, together with complex, high-performance and tailwheel
+- Next for endorsements: let a lesson point to a matching endorsement, after the instructor has used the screen
+- Additional training could follow for the other airplane classes: the same rules apply
 - Not in the app: 61.87(b) as a logbook code, Part 91, and the Instrument and Commercial ratings
   (starting points: 61.65, 61.125, 61.127, 61.129). Not asked for yet

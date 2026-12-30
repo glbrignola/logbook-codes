@@ -8,7 +8,7 @@ export const ENDORSEMENTS_SOURCE = 'AC 61-65K, 14 November 2025';
 // app stores no student data. `fixed`: follows from the choice on the start page.
 export const PLACEHOLDERS = {
   '[First name, MI, Last name]': { blank: 'first name, MI, last name' },
-  '[grade of pilot certificate]': { blank: 'grade of pilot certificate, such as student' },
+  '[grade of pilot certificate]': { blank: 'grade of pilot certificate, such as student or private' },
   '[certificate number]': { blank: 'certificate number' },
   '[M/M]': { field: 'model', label: 'Aircraft make and model' },
   '[aircraft category]': { fixed: 'airplane' },
@@ -151,6 +151,19 @@ export const ENDORSEMENTS = {
     conditions: ['Flight training in a tailwheel airplane was received and logged', 'It included normal and crosswind takeoffs and landings, and go-arounds', 'It included wheel landings, unless the manufacturer recommends against them', 'The student is proficient in the operation of a tailwheel airplane'],
     valid: ONE_TIME,
   },
+  // `additional`: only offered under Additional training (additional.js), not with the Private Pilot endorsements.
+  a69: {
+    ac: 'A.69', rule: '61.56(a,c)', title: 'Flight review', additional: true, labels: { date: 'Date of the review' },
+    text: 'I certify that [First name, MI, Last name], [grade of pilot certificate], [certificate number], has satisfactorily completed a flight review of 14 CFR § 61.56(a) on [date].',
+    conditions: ['I gave at least 1 hour of flight training', 'I gave at least 1 hour of ground training, or the pilot is a flight instructor who does not need it under 61.56(f)', 'The review was in an aircraft for which the pilot is rated', 'The pilot completed the review satisfactorily'],
+    valid: 'Through the last day of the 24th calendar month after the month of the review.',
+  },
+  a74: {
+    ac: 'A.74', rule: '61.31(g)', title: 'High altitude, pressurized aircraft', additional: true,
+    text: 'I certify that [First name, MI, Last name], [grade of pilot certificate], [certificate number], has received the required training of 14 CFR § 61.31(g) in a [M/M] pressurized aircraft. I have determined that they are proficient in the operation and systems of a pressurized aircraft.',
+    conditions: ['The aircraft is pressurized, with a service ceiling or maximum operating altitude, whichever is lower, above 25,000 feet MSL', 'The pilot satisfactorily completed the ground training on all 9 subjects, and it is logged', 'Flight training in a pressurized aircraft, or a simulator or training device that represents one, was received and logged', 'The pilot is proficient in the operation and systems of the aircraft'],
+    valid: ONE_TIME,
+  },
   a77: {
     ac: 'A.77', rule: '61.49', title: 'Retest after a failed test',
     when: 'Write only the test that applies: knowledge or practical.',
@@ -202,10 +215,12 @@ export const textParts = text => text.split(/(\[[^\]]+\])/).filter(Boolean)
 // The aircraft is the same for every endorsement; the other fields belong to one endorsement.
 export const fieldKey = (id, field) => (field === 'model' ? 'model' : `${id}.${field}`);
 
+export const labelOf = (id, part) => ENDORSEMENTS[id].labels?.[part.field] || part.label;
+
 export function fieldsOf(id) {
   const e = ENDORSEMENTS[id];
   const found = textParts(`${e.text} ${e.missing?.add || ''}`).filter(p => p.field);
-  return [...new Map(found.map(p => [p.field, { key: fieldKey(id, p.field), label: p.label }])).values()];
+  return [...new Map(found.map(p => [p.field, { key: fieldKey(id, p.field), label: labelOf(id, p) }])).values()];
 }
 
 export const allConfirmed = (id, confirmed) => ENDORSEMENTS[id].conditions.every((_, i) => confirmed.includes(`${id}:${i}`));

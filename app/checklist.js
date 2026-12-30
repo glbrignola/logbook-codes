@@ -37,7 +37,7 @@ export const STAGES = [
 ];
 
 // The last day of the month that is `months` after the month of `date`.
-const endOfMonth = (date, months) => { const [y, m] = date.split('-').map(Number); return new Date(Date.UTC(y, m + months, 0)).toISOString().slice(0, 10); };
+export const endOfMonth = (date, months) => { const [y, m] = date.split('-').map(Number); return new Date(Date.UTC(y, m + months, 0)).toISOString().slice(0, 10); };
 export const lastDay = (id, date) => (CHECK_ITEMS[id].months ? endOfMonth(date, CHECK_ITEMS[id].months) : addDays(date, 90));
 
 // What the date means today. Without a date nothing is known, so nothing is claimed.

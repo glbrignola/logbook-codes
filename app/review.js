@@ -3,6 +3,7 @@
 import { GROUND, FLIGHT, SOLO, ACS } from './data.js';
 import { ENDORSEMENTS, ENDORSEMENT_GROUPS } from './endorsements.js';
 import { CHECK_ITEMS, STAGES } from './checklist.js';
+import { TRAININGS, trainingItems } from './additional.js';
 import { FAMILY_KEYS, describe } from './logic.js';
 
 // A block has a heading and one of: `text`, `list` (sentences), or `codes` (a code with its meaning).
@@ -55,7 +56,20 @@ const stageItem = s => {
   };
 };
 
-const endorsements = ENDORSEMENT_GROUPS.flatMap(g => g.items.flatMap(s => s.list.map(id => [g.group, id])));
+const trainingItem = t => ({
+  id: `training-${t.id}`, title: t.title, sub: t.rule,
+  blocks: filled([
+    block('Explanation', { text: t.help }),
+    block('To tick, with the code', { codes: trainingItems(t).map(i => [i.code, i.or ? `${i.text}, ${i.or}` : i.text]) }),
+    block('Who does not need it', { list: t.except }),
+    block('Note', { text: t.exceptNote }),
+  ]),
+});
+
+const endorsements = [
+  ...ENDORSEMENT_GROUPS.flatMap(g => g.items.flatMap(s => s.list.map(id => [g.group, id]))),
+  ...TRAININGS.filter(t => ENDORSEMENTS[t.endorsement].additional).map(t => ['Additional training', t.endorsement]),
+];
 const activities = [{ group: 'Discussed on the ground', items: GROUND }, ...FLIGHT, ...SOLO].flatMap(g => g.items.map(a => [g.group, a]));
 
 export const PARTS = [
@@ -65,6 +79,8 @@ export const PARTS = [
     items: activities.filter(([, a]) => !a.confirmed).map(a => activityItem(...a)) },
   { id: 'stages', title: 'Checklist stages', help: 'Are these the right endorsements for a student at this stage?',
     items: STAGES.filter(s => !s.confirmed).map(stageItem) },
+  { id: 'trainings', title: 'Additional training', help: 'Are these the right items and codes for a pilot who already has a certificate?',
+    items: TRAININGS.filter(t => !t.confirmed).map(trainingItem) },
 ].filter(p => p.items.length);
 
 // A short number for what the instructor saw. When the app changes an item, its old answer no longer counts.

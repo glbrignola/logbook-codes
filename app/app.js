@@ -3,17 +3,20 @@ import { VERSION } from './version.js';
 import { lookUp } from './lookup.js';
 import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, trainingsFor } from './programs.js';
 import {
-  ENDORSEMENTS, ENDORSEMENT_GROUPS, ENDORSEMENTS_SOURCE, allConfirmed, fieldKey, fieldsOf, findSituation, searchEndorsements, textParts,
+  ENDORSEMENTS, ENDORSEMENT_GROUPS, ENDORSEMENTS_SOURCE, allConfirmed, fieldKey, fieldsOf, findSituation, labelOf, searchEndorsements, textParts,
 } from './endorsements.js';
 import { CHECK_ITEMS, STAGES, dateStatus, stillNeeded } from './checklist.js';
+import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from './additional.js';
 import { SOURCES, SOURCES_KEY, dayOf, handCheckDue, questionsFor, readChanges, showDate } from './sources.js';
 import { FAMILY_KEYS, buildResult, mainGroups, searchActivities } from './logic.js';
 
 const STORE = 'logbook-codes';
-const EMPTY = { program: null, lesson: 'presolo', picked: [], confirmed: [], removed: [], added: [], endorse: { confirmed: [], fields: {}, expires: false } };
+const EMPTY = { program: null, lesson: 'presolo', picked: [], confirmed: [], removed: [], added: [], training: { id: null, done: [] }, endorse: { confirmed: [], fields: {}, expires: false } };
 const $ = id => document.getElementById(id);
 
 let state = load();
+// The conditions are about one student: they are confirmed again after every start.
+state.endorse = { ...state.endorse, confirmed: [] };
 // The start page opens the first time only; afterwards the app remembers the choice.
 let view = isBuilt(state.program) ? 'lesson' : 'start';
 // The choice on the start page. It counts only after Continue.
@@ -23,6 +26,9 @@ let fromChecklist = false;
 // The checklist is about one student, so it is never saved.
 let stage = null;
 let seen = {};
+// Additional training: what was done in earlier lessons, and the date of the flight review. About one pilot, so never saved.
+let earlier = [];
+let reviewDate = '';
 // Which used sections changed, per source. Null until it was checked once.
 let changes = null;
 let changesDay = null;
@@ -35,6 +41,8 @@ function load() {
     return { ...EMPTY };
   }
 }
+
+const isAdditional = () => readProgram(state.program)?.training.id === 'additional';
 
 function toggle(list, value) {
   state[list] = state[list].includes(value) ? state[list].filter(v => v !== value) : [...state[list], value];
@@ -52,7 +60,11 @@ function render() {
   $('tagline').hidden = view !== 'start';
   $('program').hidden = view === 'start';
   $('program').innerHTML = view === 'start' ? '' : `${readProgram(state.program).title} <b>Change</b>`;
-  $('lesson-view').hidden = view !== 'lesson';
+  const additional = isAdditional();
+  $('lesson-view').hidden = view !== 'lesson' || additional;
+  $('training-view').hidden = view !== 'lesson' || !additional;
+  // These three screens are about Private Pilot only.
+  for (const id of ['nav-lookup', 'nav-endorse', 'nav-checklist']) $(id).hidden = additional;
   $('codes-view').hidden = view !== 'codes';
   $('lookup-view').hidden = view !== 'lookup';
   $('endorse-view').hidden = view !== 'endorse';
@@ -63,7 +75,8 @@ function render() {
   $('nav-endorse').ariaCurrent = view === 'endorse' ? 'page' : null;
   $('nav-lookup').ariaCurrent = view === 'lookup' ? 'page' : null;
   if (view === 'start') renderStart();
-  if (view === 'lesson') renderLesson();
+  if (view === 'lesson' && additional) renderTraining();
+  if (view === 'lesson' && !additional) renderLesson();
   if (view === 'codes') renderCodes(result);
   if (view === 'lookup') renderLookup();
   if (view === 'endorse') renderEndorse();
@@ -173,51 +186,97 @@ const endorsementText = (id, text) => textParts(text).map(p => {
   if (p.text || p.fixed) return p.text || p.fixed;
   if (p.blank) return `<span class="blank">${p.blank}</span>`;
   const key = fieldKey(id, p.field);
-  const value = state.endorse.fields[key] || '';
-  return `<span class="${value ? 'filled' : 'blank'}" data-show="${key}" data-empty="${p.label.toLowerCase()}">${esc(value) || p.label.toLowerCase()}</span>`;
+  const value = key === 'a69.date' ? reviewDate && showDate(reviewDate) : state.endorse.fields[key] || '';
+  const label = labelOf(id, p).toLowerCase();
+  return `<span class="${value ? 'filled' : 'blank'}" data-show="${key}" data-empty="${label}">${esc(value) || label}</span>`;
 }).join('');
 
 const fieldInput = f => `<label class="field">${f.label}<input type="text" data-field="${f.key}" value="${esc(state.endorse.fields[f.key] || '')}" autocomplete="off"></label>`;
 
-function renderEndorse() {
-  const source = `<p class="note">Texts: FAA ${ENDORSEMENTS_SOURCE}. Part 61 checked ${CHECKED.part61}. The instructor is responsible for the endorsement.</p>`;
-  if (!situation) {
-    $('endorse-view').innerHTML = `<p class="note">Choose what the endorsement is for.</p>
-      ${ENDORSEMENT_GROUPS.map(g => situationSection(g.group, g.items)).join('')}${source}`;
-    return;
-  }
-  const { title, list } = findSituation(situation);
-  const { confirmed, expires } = state.endorse;
-  const model = list.flatMap(fieldsOf).find(f => f.key === 'model');
-  const cards = list.map(id => {
-    const e = ENDORSEMENTS[id];
-    const ready = allConfirmed(id, confirmed);
-    const fields = fieldsOf(id).filter(f => f.key !== 'model');
-    return `<section class="card ${ready ? '' : 'attention'}">
+// The flight review has a date that is not saved, and shows until when the review counts.
+const reviewInput = () => `<label class="field">Date of the review<input type="date" data-review data-id="review-date" value="${reviewDate}"></label>
+  ${reviewDate ? `<p class="note"><b>Counts through ${showDate(reviewLastDay(reviewDate))}.</b></p>` : ''}`;
+
+// One endorsement: its conditions, and the text once all of them are confirmed. `when` is only for student pilots.
+function endorsementCard(id, when) {
+  const e = ENDORSEMENTS[id];
+  const { confirmed } = state.endorse;
+  const ready = allConfirmed(id, confirmed);
+  const fields = fieldsOf(id).filter(f => f.key !== 'model');
+  return `<section class="card ${ready ? '' : 'attention'}">
       <h2>${e.title}</h2>
       <p class="note"><b>${e.rule}</b> · ${e.ac} in the circular</p>
-      ${e.when ? `<p class="note">${e.when}</p>` : ''}
+      ${when ? `<p class="note">${when}</p>` : ''}
       ${e.conditions.map((text, i) => check('endorseConfirm', `${id}:${i}`, confirmed.includes(`${id}:${i}`), text)).join('')}
-      ${ready ? `${fields.map(fieldInput).join('')}
+      ${ready ? `${fields.map(f => (f.key === 'a69.date' ? reviewInput() : fieldInput(f))).join('')}
         <p class="endorsement">${endorsementText(id, e.text)}</p>
         ${e.missing ? `<p class="note draft"><b>Check:</b> ${e.missing.what} You can add:</p><p class="endorsement">${endorsementText(id, e.missing.add)}</p>` : ''}`
     : '<p class="note">Confirm each condition to see the text.</p>'}
       ${e.valid ? `<p class="note"><b>Valid:</b> ${e.valid}</p>` : ''}
       ${e.record ? `<p class="note"><b>Your own record:</b> ${e.record}</p>` : ''}
     </section>`;
-  }).join('');
-  const drafts = list.filter(id => !ENDORSEMENTS[id].confirmed).length;
-  $('endorse-view').innerHTML = `${list.length === 1 && ENDORSEMENTS[list[0]].title === title ? '' : `<h2>${title}</h2>`}
-    ${list.length > 1 ? `<p class="note">${list.length} endorsements go together here.</p>` : ''}
-    ${model ? fieldInput(model) : ''}${cards}
-    <section class="card">
-      <h2>Sign each endorsement</h2>
+}
+
+function signCard(title) {
+  const { expires } = state.endorse;
+  return `<section class="card">
+      <h2>${title}</h2>
       <div class="options">
         <button type="button" class="option" data-do="expires" data-id="no" aria-pressed="${!expires}"><span><b>No expiration</b><small>Issued since 1 December 2024</small></span></button>
         <button type="button" class="option" data-do="expires" data-id="yes" aria-pressed="${expires}"><span><b>Expiration date</b><small>Printed on the certificate</small></span></button>
       </div>
       <p class="endorsement">/s/ <span class="blank">date</span> <span class="blank">your signature</span> <span class="blank">certificate number</span>CFI ${expires ? 'Exp.' : 'RE'} <span class="blank">${expires ? 'expiration date' : 'recent experience end date'}</span></p>
+    </section>`;
+}
+
+const endorsementSource = () => `<p class="note">Texts: FAA ${ENDORSEMENTS_SOURCE}. Part 61 checked ${CHECKED.part61}. The instructor is responsible for the endorsement.</p>`;
+
+function renderTraining() {
+  const t = findTraining(state.training.id);
+  if (!t) {
+    $('training-view').innerHTML = `<h2>Additional training</h2><p class="note">For a pilot who already has a certificate. Choose the training.</p>
+      <div class="options rows">${TRAININGS.map(x => `<button type="button" class="option" data-do="training" data-id="${x.id}"><span><b>${x.title}</b><small>${x.rule}</small></span></button>`).join('')}</div>`;
+    return;
+  }
+  const { done } = state.training;
+  const lines = trainingLines(t, done);
+  const missing = trainingMissing(t, done, earlier);
+  const rest = trainingItems(t).filter(i => !done.includes(i.key));
+  const e = ENDORSEMENTS[t.endorsement];
+  const model = fieldsOf(t.endorsement).find(f => f.key === 'model');
+  $('training-view').innerHTML = `<h2>${t.title}</h2><p class="note"><b>${t.rule}</b> · ${t.help}</p>
+    <section class="card"><h2>Done in this lesson</h2>
+      ${t.groups.map(g => `<div class="family"><h3><b>${g.prefix}</b> ${g.title}</h3>${Object.entries(g.items).map(([i, text]) =>
+    check('trained', `${g.prefix}:${i}`, done.includes(`${g.prefix}:${i}`), g.whole ? text : `<b>(${i})</b> ${text}`)).join('')}</div>`).join('')}
     </section>
+    <section class="card">
+      <div class="head"><h2>Logbook</h2><button type="button" class="plain" data-do="copy" data-text="${lines.join(', ')}">Copy</button></div>
+      <p class="code">${lines.join(',<br>') || '<span class="none">Nothing selected</span>'}</p>
+    </section>
+    <section class="card"><h2>Who does not need it</h2><ul>${t.except.map(x => `<li>${x}</li>`).join('')}</ul>${t.exceptNote ? `<p class="note">${t.exceptNote}</p>` : ''}</section>
+    ${rest.length ? `<section class="card ${missing.length ? 'attention' : ''}"><h2>${missing.length ? `Before the endorsement, still needed: ${missing.length}` : 'All training is done'}</h2>
+      <p class="note">Tick what is already in the logbook from an earlier lesson.</p>
+      ${rest.map(i => check('trainedEarlier', i.key, earlier.includes(i.key), i.or ? `${i.text}, ${i.or}` : i.text)).join('')}</section>` : ''}
+    ${missing.length ? '' : `<h2>Endorsement</h2>${model ? fieldInput(model) : ''}${endorsementCard(t.endorsement)}${signCard('Sign the endorsement')}`}
+    ${t.confirmed && e.confirmed ? '' : '<p class="note draft"><b>Not reviewed by an instructor yet.</b></p>'}
+    <button type="button" class="plain" data-do="trainingClear" data-id="all">Clear for the next pilot</button>${endorsementSource()}`;
+}
+
+function renderEndorse() {
+  const source = endorsementSource();
+  if (!situation) {
+    $('endorse-view').innerHTML = `<p class="note">Choose what the endorsement is for.</p>
+      ${ENDORSEMENT_GROUPS.map(g => situationSection(g.group, g.items)).join('')}${source}`;
+    return;
+  }
+  const { title, list } = findSituation(situation);
+  const model = list.flatMap(fieldsOf).find(f => f.key === 'model');
+  const cards = list.map(id => endorsementCard(id, ENDORSEMENTS[id].when)).join('');
+  const drafts = list.filter(id => !ENDORSEMENTS[id].confirmed).length;
+  $('endorse-view').innerHTML = `${list.length === 1 && ENDORSEMENTS[list[0]].title === title ? '' : `<h2>${title}</h2>`}
+    ${list.length > 1 ? `<p class="note">${list.length} endorsements go together here.</p>` : ''}
+    ${model ? fieldInput(model) : ''}${cards}
+    ${signCard('Sign each endorsement')}
     ${drafts ? '<p class="note draft"><b>Not reviewed by an instructor yet.</b></p>' : ''}
     <button type="button" class="plain" data-do="endorseClear" data-id="all">Clear this endorsement</button>${source}`;
 }
@@ -294,7 +353,7 @@ function renderLookup() {
     + (codes.length ? `<section class="card"><h2>Topics by code</h2>
       <p class="note">A code does not say exactly what was done. These are the possible topics.</p>
       ${codes.map(c => `<div class="found"><b>${c.code}</b> ${c.text}${topics(c)}</div>`).join('')}</section>` : '')
-    + (unknown.length ? `<p class="note draft"><b>Not in the app:</b> ${unknown.join(', ')}</p>` : '')
+    + (unknown.length ? `<p class="note draft"><b>Not in this look-up:</b> ${unknown.join(', ')}</p>` : '')
     || (text ? '<p class="note">No logbook code found. A code looks like 61.105(b)(8).</p>' : '');
 }
 
@@ -313,6 +372,12 @@ function renderBar(r) {
     $('bar').innerHTML = '<button type="button" class="primary" data-do="view" data-id="lesson">Back to home</button>';
     return;
   }
+  if (isAdditional()) {
+    const t = findTraining(state.training.id);
+    $('bar').innerHTML = t ? `<p class="preview">${trainingLines(t, state.training.done).join(', ') || 'Tick what was done in the lesson.'}</p>
+      <button type="button" class="primary" data-do="training" data-id="">All trainings</button>` : '<p class="chosen">Choose the training.</p>';
+    return;
+  }
   const empty = !r.codes.length;
   $('bar').innerHTML = `<p class="preview">${empty ? 'Tick what was done in the lesson.' : r.lines.join(', ')}</p>
     <button type="button" class="primary" data-do="view" data-id="codes" ${empty ? 'disabled' : ''}>Show codes</button>`;
@@ -326,6 +391,12 @@ async function copy(button) {
     button.textContent = 'Copy failed';
   }
   setTimeout(() => { button.textContent = 'Copy'; }, 1500);
+}
+
+function clearPilot() {
+  earlier = [];
+  reviewDate = '';
+  state.endorse = { ...state.endorse, confirmed: [], fields: { ...state.endorse.fields } };
 }
 
 const actions = {
@@ -345,8 +416,24 @@ const actions = {
   open: () => {
     if (!isBuilt(choice)) return;
     state.program = choice;
+    state.endorse = { ...state.endorse, confirmed: [] }; // Complex, for example, is in both trainings.
     view = 'lesson';
     scrollTo(0, 0);
+  },
+  // Another training may be for another pilot: nothing is taken along.
+  training: id => {
+    state.training = { id: id || null, done: [] };
+    clearPilot();
+    scrollTo(0, 0);
+  },
+  trained: id => {
+    const { done } = state.training;
+    state.training = { ...state.training, done: done.includes(id) ? done.filter(d => d !== id) : [...done, id] };
+  },
+  trainedEarlier: id => { earlier = earlier.includes(id) ? earlier.filter(d => d !== id) : [...earlier, id]; },
+  trainingClear: () => {
+    actions.training(state.training.id);
+    delete state.endorse.fields.model;
   },
   stage: id => { stage = id; },
   seen: id => { if (seen[id]) delete seen[id]; else seen[id] = {}; },
@@ -378,6 +465,7 @@ const actions = {
     scrollTo(0, 0);
   },
   reset: () => {
+    clearPilot();
     state = { ...EMPTY, program: state.program, endorse: state.endorse, lesson: state.lesson };
     view = 'lesson';
     $('search').value = '';
@@ -392,7 +480,7 @@ document.addEventListener('click', e => {
   if (el.dataset.do === 'copy') { copy(el); return; }
   if (el.dataset.do === 'update') { update(el); return; }
   const { do: action, id } = el.dataset;
-  const restore = ['view', 'reset', 'open', 'endorse', 'endorseClear', 'openText', 'nextStudent'].includes(action) ? null : keepPlace(el);
+  const restore = ['view', 'reset', 'open', 'endorse', 'endorseClear', 'openText', 'nextStudent', 'training', 'trainingClear'].includes(action) ? null : keepPlace(el);
   actions[action](id);
   render();
   restore?.();
@@ -425,7 +513,7 @@ document.querySelectorAll('input[name=lesson]').forEach(el => el.addEventListene
 $('search').addEventListener('input', renderLesson);
 $('lookup').addEventListener('input', renderLookup);
 // Only the text changes while typing: rendering everything would take the focus out of the field.
-$('endorse-view').addEventListener('input', e => {
+for (const id of ['endorse-view', 'training-view']) $(id).addEventListener('input', e => {
   const key = e.target.dataset.field;
   if (!key) return;
   const value = e.target.value.trim();
@@ -435,6 +523,14 @@ $('endorse-view').addEventListener('input', e => {
     el.textContent = value || el.dataset.empty;
     el.className = value ? 'filled' : 'blank';
   });
+});
+
+$('training-view').addEventListener('change', e => {
+  if (!('review' in e.target.dataset)) return;
+  const restore = keepPlace(e.target);
+  reviewDate = e.target.value;
+  render();
+  restore();
 });
 
 $('checklist-view').addEventListener('change', e => {

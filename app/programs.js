@@ -6,6 +6,8 @@ const ANY_AIRCRAFT = {
   ref: '61.31(g,h,k,l)',
   text: 'High altitude, type-specific, night vision goggles, simplified flight controls',
 };
+// What the app has for airplane, single-engine land: see additional.js.
+const ADDITIONAL_ASEL = { ref: '61.31(e,f,g,i), 61.56', text: 'Complex, high-performance, tailwheel, high altitude, flight review' };
 // A category without classes. The start page skips the class step.
 const NO_CLASS = { id: 'none', label: '' };
 
@@ -15,7 +17,7 @@ export const CATEGORIES = [
   {
     id: 'airplane', label: 'Airplane',
     classes: [
-      { id: 'asel', label: 'Single-engine land', instrument: true },
+      { id: 'asel', label: 'Single-engine land', instrument: true, additional: ADDITIONAL_ASEL },
       { id: 'amel', label: 'Multiengine land', instrument: true },
       { id: 'ases', label: 'Single-engine sea', instrument: true },
       { id: 'ames', label: 'Multiengine sea', instrument: true },
@@ -55,7 +57,7 @@ export const CATEGORIES = [
   },
 ];
 
-const BUILT = ['airplane/asel/private'];
+const BUILT = ['airplane/asel/private', 'airplane/asel/additional'];
 export const DEFAULT_PROGRAM = BUILT[0];
 
 const parts = id => {
@@ -70,7 +72,7 @@ export function trainingsFor(category, cls) {
     { id: 'private', label: 'Private Pilot', ref: 'Part 61, subpart E' },
     ...(category.noCommercial ? [] : [{ id: 'commercial', label: 'Commercial Pilot', ref: 'Part 61, subpart F' }]),
     ...(cls.instrument ? [{ id: 'instrument', label: 'Instrument rating', ref: '61.65' }] : []),
-    { id: 'additional', label: 'Additional training', ...category.additional },
+    { id: 'additional', label: 'Additional training', ...(cls.additional || category.additional) },
   ].map(t => ({ ...t, built: isBuilt(`${category.id}/${cls.id}/${t.id}`) }));
 }
 

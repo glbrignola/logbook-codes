@@ -1,7 +1,7 @@
 const VERSION = 'dev';
 const CACHE = `logbook-codes-${VERSION}`;
 const FILES = [
-  './', 'index.html', 'style.css', 'app.js', 'logic.js', 'lookup.js', 'data.js', 'programs.js', 'endorsements.js', 'checklist.js', 'sources.js', 'review.html', 'review.js', 'review-page.js', 'version.js', 'manifest.webmanifest',
+  './', 'index.html', 'style.css', 'app.js', 'logic.js', 'lookup.js', 'data.js', 'programs.js', 'endorsements.js', 'checklist.js', 'additional.js', 'sources.js', 'review.html', 'review.js', 'review-page.js', 'version.js', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
