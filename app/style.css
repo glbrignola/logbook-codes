@@ -1,12 +1,12 @@
 :root {
   color-scheme: light dark;
   --bg: #f2f5f8; --card: #ffffff; --text: #16202b; --soft: #54616f; --line: #d3dbe3;
-  --brand: #12355b; --on-brand: #ffffff; --accent: #0b63b5; --warn: #b45f06;
+  --brand: #12355b; --on-brand: #ffffff; --accent: #0b63b5; --warn: #b45f06; --danger: #b3261e;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0f161d; --card: #1a242e; --text: #eef3f7; --soft: #a5b3c0; --line: #35434f;
-    --brand: #0c2744; --on-brand: #ffffff; --accent: #7dbcf5; --warn: #f0a548;
+    --brand: #0c2744; --on-brand: #ffffff; --accent: #7dbcf5; --warn: #f0a548; --danger: #ff9a90;
   }
 }
 * { box-sizing: border-box; }
@@ -114,7 +114,10 @@ a { color: var(--accent); }
 .steps { margin-bottom: 8px; }
 .field textarea { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; font-size: 17px; color: var(--text); border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
 .buttons { display: flex; gap: 8px; }
-.buttons .plain { min-width: 72px; }
+.buttons .plain { flex: 1; min-height: 50px; font-weight: 700; }
+.buttons .primary { flex: 1.7; }
+.buttons .danger { color: var(--danger); }
+.erase { background: #b3261e; }
 .buttons .plain:disabled { opacity: .4; }
 dialog { width: min(360px, calc(100vw - 32px)); padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); }
 dialog::backdrop { background: rgb(0 0 0 / .5); }

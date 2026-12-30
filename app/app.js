@@ -364,26 +364,27 @@ function renderBar(r) {
   }
   // Back goes to the previous level and keeps everything. Clear erases what belongs to the open screen. Home, in the upper
   // bar, erases everything and goes to the first page.
-  const back = (action, id, kind = 'primary') => `<button type="button" class="${kind}" data-do="${action}" data-id="${id}">Back</button>`;
-  const clear = (off = false) => `<button type="button" class="plain" data-do="clear" data-id="all" ${off ? 'disabled' : ''}>Clear</button>`;
+  const back = (action, id) => `<button type="button" class="plain" data-do="${action}" data-id="${id}">Back</button>`;
+  const clear = (off = false) => `<button type="button" class="plain danger" data-do="clear" data-id="all" ${off ? 'disabled' : ''}>Clear</button>`;
+  // Always in this order: Back, Clear, and in blue the next step.
   const buttons = (...list) => `<div class="buttons">${list.join('')}</div>`;
   if (view === 'endorse' && situation) {
-    $('bar').innerHTML = buttons(clear(), back('view', fromChecklist ? 'checklist' : 'endorse'));
+    $('bar').innerHTML = buttons(back('view', fromChecklist ? 'checklist' : 'endorse'), clear());
     return;
   }
   if (view !== 'lesson') {
-    $('bar').innerHTML = buttons(['codes', 'lookup'].includes(view) || (view === 'checklist' && stage) ? clear() : '', back('view', 'lesson'));
+    $('bar').innerHTML = buttons(back('view', 'lesson'), ['codes', 'lookup'].includes(view) || (view === 'checklist' && stage) ? clear() : '');
     return;
   }
   if (isAdditional()) {
     const t = findTraining(state.training.id);
     $('bar').innerHTML = t ? `<p class="preview">${trainingLines(t, state.training.done).join(', ') || 'Tick what was done in the lesson.'}</p>
-      ${buttons(clear(), back('training', ''))}` : back('view', 'start');
+      ${buttons(back('training', ''), clear())}` : buttons(back('view', 'start'));
     return;
   }
   const empty = !r.codes.length;
   $('bar').innerHTML = `<p class="preview">${empty ? 'Tick what was done in the lesson.' : r.lines.join(', ')}</p>
-    ${buttons(clear(!state.picked.length), back('view', 'start', 'plain'), `<button type="button" class="primary" data-do="view" data-id="codes" ${empty ? 'disabled' : ''}>Show codes</button>`)}`;
+    ${buttons(back('view', 'start'), clear(!state.picked.length), `<button type="button" class="primary" data-do="view" data-id="codes" ${empty ? 'disabled' : ''}>Show codes</button>`)}`;
 }
 
 async function copy(button) {

@@ -113,6 +113,8 @@ Update button when they differ.
     or the list of trainings that is the first page. Clear (bottom): erases the open screen and the data behind it. Only the
     chosen training and the instructor's kind of certificate survive Home. In the list, a training with ticks shows
     "started".
+25. Same function, same look and place: Back left with a border, Clear next to it in red, and the next step (Show codes,
+    Continue) right in blue, the only blue button at the bottom. Erase in the question of Home is red too.
 
 ## Sources
 
