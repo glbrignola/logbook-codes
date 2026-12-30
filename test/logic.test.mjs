@@ -381,10 +381,15 @@ test('start page: the categories and classes are those of 61.5(b)', () => {
   assert.equal(readProgram('glider/none/private').title, 'Private Pilot, glider');
 });
 
-test('start page: instrument and commercial only where Part 61 has them', () => {
+test('start page: instrument, commercial and additional training only where Part 61 has them', () => {
   const having = id => CATEGORIES.filter(c => c.classes.some(k => trainingsFor(c, k).some(t => t.id === id))).map(c => c.id);
   assert.deepEqual(having('instrument'), ['airplane', 'rotorcraft', 'poweredlift']);
   assert.deepEqual(having('commercial'), ['airplane', 'rotorcraft', 'glider', 'lta', 'poweredlift']);
+  assert.deepEqual(having('additional'), ['airplane', 'glider']);
+  assert.equal(readProgram('rotorcraft/helicopter/additional'), null);
+  assert.equal(having('review').length, CATEGORIES.length);
+  // Another category without the chosen training gives its first one.
+  assert.equal(changeProgram('airplane/asel/additional', 'category', 'lta'), 'lta/airship/private');
 });
 
 const privatePilot = Object.keys(ENDORSEMENTS).filter(id => !ENDORSEMENTS[id].additional);
@@ -471,7 +476,7 @@ test('checklist: what is still needed', () => {
 test('sources: every regulation the app cites is watched, and the versions agree', () => {
   const watched = SOURCES.flatMap(s => s.ecfr?.sections || []);
   const cited = [...Object.values(FAMILIES).map(f => f.prefix), ...Object.values(ENDORSEMENTS).map(e => e.rule),
-    ...CATEGORIES.map(c => c.additional.ref), '61.65'].map(r => r.match(/(61|1552)\.\d+/)[0]);
+    ...CATEGORIES.filter(c => c.additional).map(c => c.additional.ref), '61.65'].map(r => r.match(/(61|1552)\.\d+/)[0]);
   for (const section of cited) assert.ok(watched.includes(section), section);
   const part61 = SOURCES.find(s => s.id === 'part61');
   assert.ok(part61.version.endsWith(CHECKED.part61));

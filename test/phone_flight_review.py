@@ -17,11 +17,11 @@ with sync_playwright() as p:
         g.locator('#nav-home').click()
         if g.locator('#ask').is_visible(): g.get_by_role('button',name='Erase').click()
         opt=lambda n:g.locator('.option',has_text=n).first.click()
-        opt(category);cls and opt(cls);opt('Flight review');on();tick('61.56(a):1');tick('61.56(a):2')
+        opt(category);cls and opt(cls);extra=g.locator('.option',has_text='Additional training').count();opt('Flight review');on();tick('61.56(a):1');tick('61.56(a):2')
         boxes=g.locator('[data-do=endorseConfirm]');n=boxes.count()
         for i in range(n-1): boxes.nth(i).click()
         waits=g.locator('.endorsement').count()==1;boxes.nth(n-1).click()
-        print('review',category,cls or '','| conditions',n,'| warning',g.locator('#training-view p.attention').count(),'| waits for the last',waits,'| text',g.locator('.endorsement').count()==2,'| fits',fits())
+        print('review',category,cls or '','| additional training',extra,'| conditions',n,'| warning',g.locator('#training-view p.attention').count(),'| waits for the last',waits,'| text',g.locator('.endorsement').count()==2,'| fits',fits())
     for r in (('Glider',),('Rotorcraft','Helicopter'),('Rotorcraft','Gyroplane'),('Lighter-than-air','Balloon'),('Powered-lift',),('Powered parachute','Sea'),('Weight-shift','Land'),('Airplane','Multiengine sea')):
         review(*r)
         if r[-1]=='Helicopter': shot('t9')

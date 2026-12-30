@@ -74,7 +74,8 @@ Update button when they differ.
     cannot be opened. The app remembers the choice; Back opens the page again and keeps the ticks.
     All seven categories of 61.5(b) are listed. Rocket is not one of them. Glider and powered-lift have no classes, so the
     class step is skipped. The instrument rating exists only for airplane, helicopter and powered-lift; subpart F has
-    nothing for powered parachute and weight-shift-control. 61.31(e,f,i) are for airplanes only, (j) for gliders only,
+    nothing for powered parachute and weight-shift-control. 61.31(e,f,i) are for airplanes only, (j) for gliders only: only those
+    two show Additional training. (g,h,k,l) are for any aircraft, but need special equipment or a special model,
     and (m) holds exceptions, not training.
     Facts for later: technically advanced airplane needs no 61.31 training, it counts for Commercial (61.129(a)(3)(ii)
     and (j)). Single-engine land and sea

@@ -1,11 +1,8 @@
 // What the instructor can choose on the start page: category, class, then the training.
 // Source: 14 CFR 61.5(b) for categories, classes and instrument ratings; 61.31 for additional training.
 // Only the trainings in BUILT have codes in the app; the others can be seen but not opened yet.
-// 61.31(g,h,k,l) are written for any aircraft; (e,f,i) for airplanes only and (j) for gliders only.
-const ANY_AIRCRAFT = {
-  ref: '61.31(g,h,k,l)',
-  text: 'High altitude, type-specific, night vision goggles, simplified flight controls',
-};
+// Additional training is offered only where 61.31 has training for that category itself: (e,f,i) for airplanes and (j) for
+// gliders. (g,h,k,l) are written for any aircraft, but need special equipment or a special model; alone they give no choice.
 // What the app has for airplane, single-engine land: see additional.js.
 const ADDITIONAL_ASEL = { ref: '61.31(e,f,g,i)', text: 'Complex, high-performance, tailwheel, high altitude' };
 // A category without classes. The start page skips the class step.
@@ -30,7 +27,6 @@ export const CATEGORIES = [
   {
     id: 'rotorcraft', label: 'Rotorcraft',
     classes: [{ id: 'helicopter', label: 'Helicopter', instrument: true }, { id: 'gyroplane', label: 'Gyroplane' }],
-    additional: ANY_AIRCRAFT,
   },
   {
     id: 'glider', label: 'Glider', classes: [NO_CLASS],
@@ -42,18 +38,15 @@ export const CATEGORIES = [
   {
     id: 'lta', label: 'Lighter-than-air',
     classes: [{ id: 'airship', label: 'Airship' }, { id: 'balloon', label: 'Balloon' }],
-    additional: ANY_AIRCRAFT,
   },
-  { id: 'poweredlift', label: 'Powered-lift', classes: [{ ...NO_CLASS, instrument: true }], additional: ANY_AIRCRAFT },
+  { id: 'poweredlift', label: 'Powered-lift', classes: [{ ...NO_CLASS, instrument: true }] },
   {
     id: 'parachute', label: 'Powered parachute', noCommercial: true,
     classes: [{ id: 'land', label: 'Land' }, { id: 'sea', label: 'Sea' }],
-    additional: ANY_AIRCRAFT,
   },
   {
     id: 'weightshift', label: 'Weight-shift-control aircraft', noCommercial: true,
     classes: [{ id: 'land', label: 'Land' }, { id: 'sea', label: 'Sea' }],
-    additional: ANY_AIRCRAFT,
   },
 ];
 
@@ -74,7 +67,7 @@ export function trainingsFor(category, cls) {
     { id: 'private', label: 'Private Pilot', ref: 'Part 61, subpart E' },
     ...(category.noCommercial ? [] : [{ id: 'commercial', label: 'Commercial Pilot', ref: 'Part 61, subpart F' }]),
     ...(cls.instrument ? [{ id: 'instrument', label: 'Instrument rating', ref: '61.65' }] : []),
-    { id: 'additional', label: 'Additional training', ...(cls.additional || category.additional) },
+    ...(category.additional ? [{ id: 'additional', label: 'Additional training', ...(cls.additional || category.additional) }] : []),
     { id: 'review', label: 'Flight review', ref: '61.56' },
   ].map(t => ({ ...t, built: isBuilt(`${category.id}/${cls.id}/${t.id}`) }));
 }
