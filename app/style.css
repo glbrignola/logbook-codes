@@ -128,3 +128,4 @@ dialog .buttons { margin-top: 16px; }
 .hours input { width: 68px; padding: 9px 8px; text-align: right; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
 .hours [data-left] { font-weight: 700; color: var(--text); }
 .whole { white-space: nowrap; }
+[id^=text-] { scroll-margin-top: 8px; }

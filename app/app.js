@@ -7,7 +7,7 @@ import {
 } from './endorsements.js';
 import { CHECK_ITEMS, STAGES, dateStatus, stillNeeded } from './checklist.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from './additional.js';
-import { LISTS, findList, hoursLeft, isFound, itemKey, listItems, missingIn, readHours } from './requirements.js';
+import { LISTS, allItems, findList, foundKeys, hoursLeft, isFound, itemKey, listItems, missingIn, readHours } from './requirements.js';
 import { SOURCES, SOURCES_KEY, dayOf, handCheckDue, questionsFor, readChanges, showDate } from './sources.js';
 import { FAMILY_KEYS, buildResult, mainGroups, searchActivities } from './logic.js';
 
@@ -23,7 +23,8 @@ let view = isBuilt(state.program) ? 'lesson' : 'start';
 // The choice on the start page. It counts only after Continue.
 // The situation that is open on the Endorsements screen.
 let situation = null;
-let fromChecklist = false;
+// Where an endorsement was opened from, to go back to the same place: { view, list, top }.
+let cameFrom = null;
 // The checklist is about one student, so it is never saved.
 let stage = null;
 let seen = {};
@@ -211,7 +212,7 @@ function endorsementCard(id, when) {
   const { confirmed } = state.endorse;
   const ready = allConfirmed(id, confirmed, aircraftKinds());
   const fields = fieldsOf(id).filter(f => f.key !== 'model');
-  return `<section class="card ${ready ? '' : 'attention'}">
+  return `<section class="card ${ready ? '' : 'attention'}" id="text-${id}">
       <h2>${e.title}</h2>
       <p class="note"><b>${e.rule}</b> · ${e.ac} in the circular</p>
       ${when ? `<p class="note">${when}</p>` : ''}
@@ -304,7 +305,7 @@ function endorsementChecklist() {
       <input type="date" data-date="${id}" data-id="date-${id}" value="${seen[id].date || ''}" max="${today}"></label>
       <p class="note ${status.ok ? '' : 'draft'}">${status.ok ? status.text : `<b>${status.text}</b>`}</p>` : '';
     return `<div class="item">${check('seen', id, Boolean(seen[id]), `<b>${(group === 'earlier' && item.earlier) || item.title}</b><small>${rules}</small><small>${item.note}</small>`)}
-      <button type="button" class="plain" data-do="openText" data-id="${now.open?.[id] || item.open}" aria-label="Text: ${item.title}">Text</button>${date}</div>`;
+      ${textButton(id, now.open?.[id])}${date}</div>`;
   };
   const card = (title, note, group) => (now[group].length ? `<section class="card"><h2>${title}</h2><p class="note">${note}</p>${now[group].map(id => row(id, group)).join('')}</section>` : '');
   const missing = now ? stillNeeded(now, seen, today) : [];
@@ -320,6 +321,19 @@ function endorsementChecklist() {
     <p class="note">Nothing in this checklist is saved. The instructor decides whether the student is ready.</p>` : ''}</section>`;
 }
 
+// A box that both checklists have is stored once, in `seen`. One with a date that is too old does not count as found.
+const foundNow = () => {
+  const today = dayOf(new Date());
+  return foundKeys(ticked, id => seen[id] && (!CHECK_ITEMS[id].date || dateStatus(id, seen[id].date, today).ok));
+};
+
+// Opens the text of an endorsement: the situation, and in it the endorsement itself.
+const textButton = (id, place = CHECK_ITEMS[id].open) => {
+  const { list } = findSituation(place);
+  const own = list.find(e => CHECK_ITEMS[id].ids.includes(e));
+  return `<button type="button" class="plain" data-do="openText" data-id="${place}:${own}" aria-label="Open endorsement: ${CHECK_ITEMS[id].title}">Open</button>`;
+};
+
 // What was typed or ticked in the Training checklist. While typing hours only these texts change, so the field keeps the focus.
 const leftText = (l, i) => {
   const typed = typedHours[itemKey(l, i)];
@@ -328,7 +342,7 @@ const leftText = (l, i) => {
   return left ? `${left} hours to go` : 'Complete';
 };
 const summaryText = l => {
-  const missing = missingIn(l, ticked, typedHours);
+  const missing = missingIn(l, foundNow(), typedHours);
   return missing.length ? `<h2>Still missing: ${missing.length}</h2><p>${missing.map(i => (i.key ? i.text : `<span class="whole">${i.code}</span>`)).join(' · ')}</p>` : '<h2>Everything found</h2>';
 };
 
@@ -338,7 +352,7 @@ function renderRequirements() {
     $('requirements-view').innerHTML = `<h2>Training checklist</h2>
       <p class="note">Take the student's logbook, choose a list, and tick what you find. The app shows what is missing.</p>
       <div class="options rows">${LISTS.map(x => {
-    const missing = missingIn(x, ticked, typedHours).length;
+    const missing = missingIn(x, foundNow(), typedHours).length;
     return `<button type="button" class="option" data-do="list" data-id="${x.id}"><span><b>${x.title}</b><small>${x.id} · ${missing ? `${listItems(x).length - missing} of ${listItems(x).length} found` : 'everything found'}</small></span></button>`;
   }).join('')}</div>
       <p class="note">Nothing in these lists is saved: they are gone when the app closes.</p>`;
@@ -352,12 +366,16 @@ function renderRequirements() {
         <span><input type="text" inputmode="decimal" autocomplete="off" data-hours="${key}" data-id="hours-${key}" value="${esc(typedHours[key] || '')}" aria-label="${i.text}, hours"> of ${i.hours}</span></label>`;
     }
     if (i.follows) {
-      return `<button type="button" class="suggestion" data-do="list" data-id="${i.follows}"><span>${text}<small>${isFound(l, i, ticked, typedHours) ? 'Complete' : 'Not complete yet'} in list ${i.follows}</small></span><i>Open</i></button>`;
+      return `<button type="button" class="suggestion" data-do="list" data-id="${i.follows}"><span>${text}<small>${isFound(l, i, foundNow(), typedHours) ? 'Complete' : 'Not complete yet'} in list ${i.follows}</small></span><span class="plain">Open</span></button>`;
+    }
+    if (i.same) {
+      const status = CHECK_ITEMS[i.same].date && seen[i.same]?.date ? dateStatus(i.same, seen[i.same].date, dayOf(new Date())).text : '';
+      return `<div class="item">${check('seen', i.same, Boolean(seen[i.same]), text + (status ? `<small><b>${status}</b></small>` : ''))}${textButton(i.same, i.open)}</div>`;
     }
     return check('found', key, ticked.includes(key), text);
   };
   const card = (g, note = '') => `<section class="card"><h2>${g.title}</h2>${note}${g.items.map(row).join('')}</section>`;
-  const missing = missingIn(l, ticked, typedHours).length;
+  const missing = missingIn(l, foundNow(), typedHours).length;
   $('requirements-view').innerHTML = `<h2>${l.title}</h2><p class="note"><b>${l.id}</b> · ${l.help}</p>
     <section class="card summary ${missing ? 'attention' : ''}" id="found" role="status">${summaryText(l)}</section>
     ${l.groups.map(g => card(g)).join('')}
@@ -429,7 +447,7 @@ function renderBar(r) {
   // Always in this order: Back, Clear, and in blue the next step.
   const buttons = (...list) => `<div class="buttons">${list.join('')}</div>`;
   if (view === 'endorse' && situation) {
-    $('bar').innerHTML = buttons(back(fromChecklist ? 'toChecklist' : 'view', 'endorse'), clear());
+    $('bar').innerHTML = buttons(back(cameFrom ? 'goBack' : 'view', 'endorse'), clear());
     return;
   }
   if (view === 'requirements' && openList) {
@@ -437,7 +455,7 @@ function renderBar(r) {
     return;
   }
   if (view !== 'lesson') {
-    const filled = ['codes', 'lookup'].includes(view) || (view === 'endorse' && stage) || (view === 'requirements' && (ticked.length || Object.values(typedHours).some(Boolean)));
+    const filled = ['codes', 'lookup'].includes(view) || (view === 'endorse' && stage) || (view === 'requirements' && (foundNow().length || Object.values(typedHours).some(Boolean)));
     $('bar').innerHTML = buttons(back('view', 'lesson'), filled ? clear() : '');
     return;
   }
@@ -499,7 +517,7 @@ const actions = {
   view: id => {
     view = id;
     situation = null;
-    fromChecklist = false;
+    cameFrom = null;
     openList = null;
     if (id === 'start') choice = state.program;
     scrollTo(0, 0);
@@ -536,11 +554,25 @@ const actions = {
   },
   found: id => { ticked = ticked.includes(id) ? ticked.filter(k => k !== id) : [...ticked, id]; },
   openText: id => {
-    actions.endorse(id);
-    fromChecklist = true;
+    const [place, own] = id.split(':');
+    const from = { view, list: openList, top: scrollY };
+    actions.endorse(place);
+    cameFrom = from;
+    // Several endorsements can stand together; go to this one.
+    if (findSituation(place).list[0] === own) return;
+    render();
+    $(`text-${own}`).scrollIntoView();
+  },
+  goBack: () => {
+    const from = cameFrom;
+    actions.view(from.view);
+    openList = from.list;
+    render();
+    scrollTo(0, from.top);
   },
   endorse: id => {
     view = 'endorse';
+    cameFrom = null;
     situation = id;
     scrollTo(0, 0);
   },
@@ -576,6 +608,8 @@ const actions = {
     } else if (view === 'requirements') {
       const other = key => openList && !key.startsWith(`${openList}:`);
       ticked = ticked.filter(other);
+      const own = LISTS.filter(l => !openList || l.id === openList).flatMap(allItems).map(i => i.same);
+      seen = Object.fromEntries(Object.entries(seen).filter(([id]) => !own.includes(id)));
       typedHours = Object.fromEntries(Object.entries(typedHours).filter(([key]) => other(key)));
     } else if (view === 'lookup') $('lookup').value = '';
     else if (isAdditional()) clearTraining(openTraining());
@@ -590,7 +624,7 @@ document.addEventListener('click', e => {
   if (el.dataset.do === 'copy') { copy(el); return; }
   if (el.dataset.do === 'update') { update(el); return; }
   const { do: action, id } = el.dataset;
-  const restore = ['view', 'home', 'cancel', 'erase', 'clear', 'open', 'endorse', 'openText', 'training', 'toChecklist', 'list'].includes(action) ? null : keepPlace(el);
+  const restore = ['view', 'home', 'cancel', 'erase', 'clear', 'open', 'endorse', 'openText', 'training', 'goBack', 'toChecklist', 'list'].includes(action) ? null : keepPlace(el);
   actions[action](id);
   render();
   restore?.();
@@ -607,7 +641,8 @@ function keepPlace(el) {
     .sort((a, b) => Math.abs(a.top - top) - Math.abs(b.top - top));
   return () => {
     for (const place of places) {
-      const now = document.querySelector(place.selector);
+      // The same box can also be on a screen that is hidden.
+      const now = document.querySelector(`main:not([hidden]) ${place.selector}`);
       if (!now) continue;
       now.focus({ preventScroll: true });
       scrollBy({ top: now.getBoundingClientRect().top - place.top, behavior: 'instant' });
@@ -650,7 +685,7 @@ $('requirements-view').addEventListener('input', e => {
   const l = findList(openList);
   document.querySelector(`[data-left="${key}"]`).textContent = leftText(l, listItems(l).find(i => itemKey(l, i) === key));
   $('found').innerHTML = summaryText(l);
-  $('found').classList.toggle('attention', missingIn(l, ticked, typedHours).length > 0);
+  $('found').classList.toggle('attention', missingIn(l, foundNow(), typedHours).length > 0);
 });
 
 $('endorse-view').addEventListener('change', e => {

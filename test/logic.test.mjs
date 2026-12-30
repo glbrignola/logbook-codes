@@ -7,7 +7,7 @@ import { ENDORSEMENTS, ENDORSEMENT_GROUPS, allConfirmed, conditionsOf, fieldsOf,
 import { CHECK_ITEMS, STAGES, dateStatus, lastDay, stillNeeded } from '../app/checklist.js';
 import { SOURCES, handCheckDue, questionsFor, readChanges, showDate } from '../app/sources.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from '../app/additional.js';
-import { LISTS, findList, hoursLeft, isFound, itemCode, itemKey, listItems, missingIn, readHours } from '../app/requirements.js';
+import { LISTS, allItems, findList, foundKeys, hoursLeft, isFound, itemCode, itemKey, listItems, missingIn, readHours } from '../app/requirements.js';
 import { lookUp } from '../app/lookup.js';
 import { PARTS, answerOf, doneIn, mark, nextOpen, report } from '../app/review.js';
 import { FAMILIES, GROUND, FLIGHT, SOLO, ACS, SITUATIONS, CHECKED } from '../app/data.js';
@@ -628,4 +628,20 @@ test('training checklist: what is missing, and what follows from other items', (
   assert.ok(missing([]).includes('(c)(3)'));
   assert.ok(!missing(['61.93:(b)(2)']).includes('(c)(3)') && missing(['61.93:(b)(2)']).includes('(c)(1,2)'));
   assert.ok(missing(['61.93:(b)(1)']).includes('(c)(3)'));
+});
+
+test('training checklist: a box of the endorsement checklist is ticked in every list that has it', () => {
+  const situations = ENDORSEMENT_GROUPS.flatMap(g => g.items);
+  const shared = LISTS.flatMap(l => allItems(l).filter(i => i.same).map(i => ({ l, i })));
+  for (const { l, i } of shared) {
+    const item = CHECK_ITEMS[i.same];
+    assert.ok(item, i.same);
+    const own = situations.find(s => s.id === (i.open || item.open)).list.find(e => item.ids.includes(e));
+    assert.ok(own && i.note.includes(`${ENDORSEMENTS[own].ac}`), `${l.id}${i.code} names its endorsement`);
+  }
+  // Every item that names an endorsement has the link.
+  for (const l of LISTS) for (const i of allItems(l)) if (/\bA\.\d/.test(i.note || '')) assert.ok(i.same, l.id + i.code);
+  assert.deepEqual(foundKeys(['61.105:(b)(1)'], id => id === 'pretraining'), ['61.105:(b)(1)', '61.87:(c)(2)', '61.93:(a)(2)(iii)']);
+  const xc = findList('61.93');
+  assert.ok(!missingIn(xc, foundKeys([], id => id === 'repeat'), {}).some(i => i.code === '(c)(3)'));
 });
