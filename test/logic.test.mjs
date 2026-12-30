@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { buildResult, mainGroups, searchActivities } from '../app/logic.js';
 import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, trainingsFor } from '../app/programs.js';
 import { ENDORSEMENTS, ENDORSEMENT_GROUPS, allConfirmed, conditionsOf, fieldsOf, searchEndorsements, textParts } from '../app/endorsements.js';
-import { CHECK_ITEMS, STAGES, conditionKeys, dateStatus, itemOf, lastDay, setItem, stillNeeded, toggleCondition } from '../app/checklist.js';
+import { CHECK_ITEMS, STAGES, dateStatus, followConditions, isCertified, itemOf, lastDay, stillNeeded } from '../app/checklist.js';
 import { SOURCES, handCheckDue, questionsFor, readChanges, showDate } from '../app/sources.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from '../app/additional.js';
 import { LISTS, allItems, findList, foundKeys, hoursLeft, isFound, itemCode, itemKey, listItems, missingIn, readHours } from '../app/requirements.js';
@@ -646,22 +646,21 @@ test('training checklist: a box of the endorsement checklist is ticked in every 
   assert.ok(!missingIn(xc, foundKeys([], id => id === 'repeat'), {}).some(i => i.code === '(c)(3)'));
 });
 
-test('checklist: a box and the conditions of its endorsement are ticked together', () => {
+test('checklist: an endorsement with every condition confirmed ticks its box, never the other way', () => {
   // Every endorsement that is offered for Private Pilot has exactly one box.
   for (const id of ENDORSEMENT_GROUPS.flatMap(g => g.items).flatMap(s => s.list)) {
     assert.equal(Object.values(CHECK_ITEMS).filter(i => i.ids.includes(id)).length, 1, id);
   }
-  // Endorsements that share a box have the same conditions.
-  for (const { ids } of Object.values(CHECK_ITEMS)) {
-    for (const id of ids) assert.deepEqual(ENDORSEMENTS[id].conditions, ENDORSEMENTS[ids[0]].conditions, id);
-  }
-  const all = setItem(['a4:0'], 'pretest', true);
-  assert.deepEqual(all, ['a4:0', 'a3:0', 'a3:1', 'a3:2']);
-  const less = toggleCondition(all, 'a3:1');
-  assert.deepEqual(less, { item: 'pretest', confirmed: ['a4:0', 'a3:0', 'a3:2'], done: false });
-  assert.ok(toggleCondition(less.confirmed, 'a3:1').done);
-  assert.deepEqual(setItem(less.confirmed, 'pretest', false), ['a4:0']);
+  const all = ['a3:0', 'a3:1', 'a3:2'];
+  const less = ['a3:0', 'a3:2'];
+  assert.deepEqual(followConditions({}, 'pretest', [], ['a3:0']), {});
+  const auto = followConditions({}, 'pretest', less, all);
+  assert.deepEqual(auto, { pretest: { auto: true } });
+  assert.deepEqual(followConditions(auto, 'pretest', all, less), {});
+  // Ticked by hand, because it was found in the logbook: the conditions do not take that away.
+  assert.deepEqual(followConditions({ pretest: {} }, 'pretest', less, all), { pretest: {} });
+  assert.deepEqual(followConditions({ pretest: {} }, 'pretest', all, less), { pretest: {} });
+  // A.6 and A.7 share a box; one of them is enough.
   assert.equal(itemOf('a7'), 'solo');
-  assert.equal(conditionKeys('solo').length, 6);
-  assert.deepEqual(toggleCondition(setItem([], 'solo', true), 'a7:0').confirmed, ['a6:1', 'a6:2', 'a7:1', 'a7:2']);
+  assert.ok(isCertified('solo', ['a7:0', 'a7:1', 'a7:2']) && !isCertified('solo', ['a6:0', 'a7:1', 'a7:2']));
 });

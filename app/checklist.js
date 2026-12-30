@@ -1,6 +1,6 @@
 // Which endorsements a student should have at each stage of the Private Pilot training. The endorsements themselves, with
 // their regulation, are in endorsements.js. Draft: not reviewed by an instructor yet.
-import { ENDORSEMENTS } from './endorsements.js';
+import { allConfirmed } from './endorsements.js';
 import { addDays, showDate } from './sources.js';
 
 // `ids`: the endorsements that count. `open`: the situation with the text. `date`: what to fill in to see until when it is valid.
@@ -39,24 +39,19 @@ export const STAGES = [
 
 // The last day of the month that is `months` after the month of `date`.
 export const endOfMonth = (date, months) => { const [y, m] = date.split('-').map(Number); return new Date(Date.UTC(y, m + months, 0)).toISOString().slice(0, 10); };
-// A box of the checklist and the conditions of its endorsement are one thing: ticked together, and without one of the
-// conditions the box is not ticked. A.6 and A.7 are one box with the same conditions, so those change together too.
+// The link goes one way. A box of the checklist means "found in the logbook"; a condition is certified by the instructor. So a
+// box never ticks a condition, but an endorsement with every condition confirmed ticks its box. A.6 and A.7 share one box:
+// one of the two is enough.
 export const itemOf = endorsement => Object.keys(CHECK_ITEMS).find(k => CHECK_ITEMS[k].ids.includes(endorsement));
-export const conditionKeys = item => CHECK_ITEMS[item].ids.flatMap(id => ENDORSEMENTS[id].conditions.map((_, i) => `${id}:${i}`));
+export const isCertified = (item, confirmed) => CHECK_ITEMS[item].ids.some(id => allConfirmed(id, confirmed));
 
-export function setItem(confirmed, item, on) {
-  const keys = conditionKeys(item);
-  return [...confirmed.filter(k => !keys.includes(k)), ...(on ? keys : [])];
-}
-
-// Changes one condition. `done`: whether the box of its endorsement is ticked now.
-export function toggleCondition(confirmed, key) {
-  const [id, i] = key.split(':');
-  const item = itemOf(id);
-  const keys = CHECK_ITEMS[item].ids.map(e => `${e}:${i}`);
-  const rest = confirmed.filter(k => !keys.includes(k));
-  const next = confirmed.includes(key) ? rest : [...rest, ...keys];
-  return { item, confirmed: next, done: conditionKeys(item).every(k => next.includes(k)) };
+// The boxes after one condition of `item` changed. `auto`: ticked by the conditions, not by hand, so it also goes away with them.
+export function followConditions(seen, item, before, after) {
+  const was = isCertified(item, before);
+  const now = isCertified(item, after);
+  if (now && !seen[item]) return { ...seen, [item]: { auto: true } };
+  if (was && !now && seen[item]?.auto) return Object.fromEntries(Object.entries(seen).filter(([id]) => id !== item));
+  return seen;
 }
 
 export const lastDay = (id, date) => (CHECK_ITEMS[id].months ? endOfMonth(date, CHECK_ITEMS[id].months) : addDays(date, 90));
