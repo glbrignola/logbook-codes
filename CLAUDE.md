@@ -81,8 +81,8 @@ Update button when they differ.
     share 61.109(a) and 61.129(a); multiengine is (b), helicopter (c), gyroplane (d).
 16. Endorsements have their own screen, separate from the logbook line, chosen by situation. The text is the FAA sample, word
     for word; where the regulation asks for more (A.5, A.10), a note and an extra sentence stand below it. The text appears
-    when every condition is confirmed; the conditions start unticked each time a situation is opened. "Clear this
-    endorsement" empties every field, also the aircraft.
+    when every condition is confirmed; the conditions start unticked each time a situation is opened. Clear
+    empties every field, also the aircraft.
 17. Student name, document number and signature are always blank lines in an endorsement, never a field.
 18. The Checklist shows per training stage which endorsements are needed now, only sometimes, or from earlier stages. It is
     about one student, so nothing on it is saved, not even the dates. It never says that a student is ready.
@@ -108,6 +108,8 @@ Update button when they differ.
     with `additional: true` are not offered under Private Pilot. Look up, Endorsements and Checklist are hidden here,
     because they are about Private Pilot. Left out: night vision goggles, simplified flight controls, type-specific
     training (the circular has no sample text), and the instrument proficiency check (belongs with Instrument).
+24. Buttons: Home (top) goes to the first page and Back (bottom) one step back; neither erases anything. Only Clear erases,
+    and only what belongs to the open screen. In Additional training a training with ticks shows "started" in the list.
 
 ## Sources
 
