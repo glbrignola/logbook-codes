@@ -17,7 +17,7 @@ The app stores no student data; only the current ticks and the details of the fl
 - `app/sw.js`: makes the app work offline. Add every new app file to its list (a test checks this)
 - `test/`: `npm test`. The instructor's real entries are test cases and must always match exactly (without 61.93(e), see
   decision 10). `python test/phone.py [address]` checks the screens in Edge at phone size, also offline
-- `local/`: not in Git. `acs6c.txt` is the text of the ACS, to look up codes
+- `local/`: not in Git. `acs6c.txt` is the text of the ACS, to look up codes; `ac61-65k.txt` that of the endorsement circular
 - `npm start`: runs the app on http://localhost:4173
 - `.github/workflows/pages.yml`: every push to `main` runs the tests and publishes `app/` to GitHub Pages.
   The repository is public: no names, email addresses or student data in files or commits
@@ -88,10 +88,13 @@ Update button when they differ.
     61.31(m)(2) frees student pilots from "rating limitations"; no FAA interpretation was found that says this includes
     endorsements, so the app takes the safe reading and says so.
 
+21. Ground rule for the structure: category, then class, then training. A new training gets its own codes, endorsements and
+    checklist, and is added to `BUILT` in `programs.js`. The data files now hold only Private Pilot, single-engine land.
+
 ## Sources
 
 - Part 61: eCFR (public API: `https://www.ecfr.gov/api/versioner/v1/full/<date>/title-14.xml?part=61&section=61.87`),
-  version of 2026-12-22
+  version of 2026-12-22. Ask for one section at a time with a short pause: many at once gives "429 Too Many Requests"
 - ACS: FAA-S-ACS-6C, November 2023, read from the Gleim reprint because faa.gov blocks automated reading.
   That reprint has some numbering errors in the risk items, so check new `R` codes against the FAA PDF
 - Endorsements: AC 61-65K, 14 November 2025 (it replaced J, and J replaced H). The PDF and `ac61-65k.txt` are in `local/`;
