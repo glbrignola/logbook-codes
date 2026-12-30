@@ -63,6 +63,7 @@ const trainingItem = t => ({
     block('To tick, with the code', { codes: trainingItems(t).map(i => [i.code, i.or ? `${i.text}, ${i.or}` : i.text]) }),
     block('Who does not need it', { list: t.except }),
     block('Note', { text: t.exceptNote }),
+    block('Extra for some aircraft', { list: [...Object.values(t.warnings || {}), ...Object.values(ENDORSEMENTS[t.endorsement].differs || {}).flatMap(d => Object.values(d).map(c => `To confirm: ${c}`))] }),
   ]),
 });
 

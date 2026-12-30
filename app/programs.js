@@ -58,6 +58,8 @@ export const CATEGORIES = [
 ];
 
 const BUILT = ['airplane/asel/private', 'airplane/asel/additional', 'airplane/asel/review'];
+// 61.56 is the same for every aircraft; what differs is in additional.js and endorsements.js.
+const BUILT_FOR_ALL = ['review'];
 export const DEFAULT_PROGRAM = BUILT[0];
 
 const parts = id => {
@@ -77,7 +79,10 @@ export function trainingsFor(category, cls) {
   ].map(t => ({ ...t, built: isBuilt(`${category.id}/${cls.id}/${t.id}`) }));
 }
 
-export const isBuilt = id => BUILT.includes(id);
+export function isBuilt(id) {
+  const { class: cls, trainingId } = parts(id);
+  return BUILT.includes(id) || Boolean(cls && BUILT_FOR_ALL.includes(trainingId));
+}
 
 // Reads an id such as 'airplane/asel/private'. Gives null when the combination does not exist.
 export function readProgram(id) {

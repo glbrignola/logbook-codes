@@ -69,6 +69,11 @@ export const TRAININGS = [
       items: { 1: 'Current general operating and flight rules of part 91', 2: 'Maneuvers and procedures that you find necessary for this pilot' },
     }],
     except: ['Passed a pilot proficiency check or a practical test in the same period, 61.56(d)', 'Completed a phase of the FAA WINGS program in the same period, 61.56(e)', 'A student pilot in training with a current solo endorsement, 61.56(g)'],
+    // Shown only for that category or class.
+    warnings: {
+      glider: 'In a glider, at least 3 instructional flights can replace the hour of flight training. Each must include a flight to traffic pattern altitude, 61.56(b).',
+      helicopter: 'For a Robinson R-22 or R-44 this page is not enough. SFAR 73 asks for the review in that model, with extra subjects, by an instructor who is authorized for it, and with another endorsement (A.64 or A.68). Some pilots need that review every 12 months. The app does not have it.',
+    },
   },
 ];
 

@@ -3,7 +3,7 @@ import { VERSION } from './version.js';
 import { lookUp } from './lookup.js';
 import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, trainingsFor } from './programs.js';
 import {
-  ENDORSEMENTS, ENDORSEMENT_GROUPS, ENDORSEMENTS_SOURCE, allConfirmed, fieldKey, fieldsOf, findSituation, labelOf, searchEndorsements, textParts,
+  ENDORSEMENTS, ENDORSEMENT_GROUPS, ENDORSEMENTS_SOURCE, allConfirmed, conditionsOf, fieldKey, fieldsOf, findSituation, labelOf, searchEndorsements, textParts,
 } from './endorsements.js';
 import { CHECK_ITEMS, STAGES, dateStatus, stillNeeded } from './checklist.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from './additional.js';
@@ -44,6 +44,7 @@ function load() {
 
 // Additional training and the flight review share one screen. The flight review has no list to choose from.
 const isAdditional = () => ['additional', 'review'].includes(readProgram(state.program)?.training.id);
+const aircraftKinds = () => { const { category, class: cls } = readProgram(state.program); return [category.id, cls.id]; };
 const listed = TRAININGS.filter(t => !t.own);
 const openTraining = () => (readProgram(state.program).training.id === 'review' ? findTraining('review') : listed.find(t => t.id === state.training.id));
 
@@ -203,13 +204,13 @@ const reviewInput = () => `<label class="field">Date of the review<input type="d
 function endorsementCard(id, when) {
   const e = ENDORSEMENTS[id];
   const { confirmed } = state.endorse;
-  const ready = allConfirmed(id, confirmed);
+  const ready = allConfirmed(id, confirmed, aircraftKinds());
   const fields = fieldsOf(id).filter(f => f.key !== 'model');
   return `<section class="card ${ready ? '' : 'attention'}">
       <h2>${e.title}</h2>
       <p class="note"><b>${e.rule}</b> · ${e.ac} in the circular</p>
       ${when ? `<p class="note">${when}</p>` : ''}
-      ${e.conditions.map((text, i) => check('endorseConfirm', `${id}:${i}`, confirmed.includes(`${id}:${i}`), text)).join('')}
+      ${conditionsOf(id, aircraftKinds()).map((text, i) => check('endorseConfirm', `${id}:${i}`, confirmed.includes(`${id}:${i}`), text)).join('')}
       ${ready ? `${fields.map(f => (f.key === 'a69.date' ? reviewInput() : fieldInput(f))).join('')}
         <p class="endorsement">${endorsementText(id, e.text)}</p>
         ${e.missing ? `<p class="note draft"><b>Check:</b> ${e.missing.what} You can add:</p><p class="endorsement">${endorsementText(id, e.missing.add)}</p>` : ''}`
@@ -245,8 +246,10 @@ function renderTraining() {
   const missing = trainingMissing(t, done, earlier);
   const rest = trainingItems(t).filter(i => !done.includes(i.key));
   const e = ENDORSEMENTS[t.endorsement];
+  const warnings = aircraftKinds().map(k => t.warnings?.[k]).filter(Boolean);
   const model = fieldsOf(t.endorsement).find(f => f.key === 'model');
   $('training-view').innerHTML = `<h2>${t.title}</h2><p class="note"><b>${t.rule}</b> · ${t.help}</p>
+    ${warnings.map(w => `<p class="card attention">${w}</p>`).join('')}
     <section class="card"><h2>Who does not need it</h2><ul>${t.except.map(x => `<li>${x}</li>`).join('')}</ul>${t.exceptNote ? `<p class="note">${t.exceptNote}</p>` : ''}</section>
     <section class="card"><h2>Done in this lesson</h2>
       ${t.groups.map(g => `<div class="family"><h3><b>${g.prefix}</b> ${g.title}</h3>${Object.entries(g.items).map(([i, text]) =>

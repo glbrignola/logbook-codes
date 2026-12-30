@@ -19,7 +19,7 @@ The app stores no student data; only the current ticks and the details of the fl
 - `app/sw.js`: makes the app work offline. Add every new app file to its list (a test checks this)
 - `test/`: `npm test`. The instructor's real entries are test cases and must always match exactly (without 61.93(e), see
   decision 10). `python test/phone.py [address]` checks the screens in Edge at phone size, also offline;
-  `python test/phone_review.py [address]` checks the review page, `phone_additional.py` Additional
+  `python test/phone_review.py [address]` checks the review page, `phone_flight_review.py` the flight review for all aircraft, `phone_additional.py` Additional
   training. Run them at the same time
 - `local/`: not in Git. `acs6c.txt` is the text of the ACS, to look up codes; `ac61-65k.txt` that of the endorsement circular
 - `npm start`: runs the app on http://localhost:4173
@@ -31,10 +31,10 @@ The app stores no student data; only the current ticks and the details of the fl
 Public app: https://glbrignola.github.io/logbook-codes/
 
 1. Change the app; add or update tests. New or changed codes: check the source first.
-2. `npm test` and the three `test/phone*.py` on the local app, at the same time. Look at a screenshot when a screen changed
+2. `npm test` and the four `test/phone*.py` on the local app, at the same time. Look at a screenshot when a screen changed
    (320 px wide must fit).
 3. Commit and push to `main`: this publishes the next version. Put `[skip ci]` in the message when only notes changed.
-4. Wait for the run (`gh run list`), then the three phone checks with the address
+4. Wait for the run (`gh run list`), then the four phone checks with the address
    https://glbrignola.github.io/logbook-codes/.
 
 ## Version
@@ -95,7 +95,7 @@ Update button when they differ.
     endorsements, so the app takes the safe reading and says so.
 
 21. Ground rule for the structure: category, then class, then training. A new training gets its own codes, endorsements and
-    checklist, and is added to `BUILT` in `programs.js`. `data.js` and `checklist.js` hold only Private
+    checklist, and is added to `BUILT` (or `BUILT_FOR_ALL`) in `programs.js`. `data.js` and `checklist.js` hold only Private
     Pilot, single-engine land; `additional.js` holds Additional training for the same class.
 22. The instructor reviews the drafts on a page of its own, `review.html`, not linked from the app. It lists everything
     without `confirmed: true` (endorsements, activities, stages). His answers stay on his phone; he copies them into a
@@ -116,6 +116,10 @@ Update button when they differ.
     "started".
 25. Same function, same look and place: Back left with a border, Clear next to it in red, and the next step (Show codes,
     Continue) right in blue, the only blue button at the bottom. Erase in the question of Home is red too.
+26. The flight review is open for every category and class: 61.56 is the same for all. Two differences, each shown only
+    there: 3 instructional flights can replace the flight hour in a glider (61.56(b)), and SFAR 73 has its own flight review
+    for the Robinson R-22 and R-44. For a helicopter the instructor must confirm that the review is not for those two; their
+    endorsements (A.64, A.68) are not in the app.
 
 ## Sources
 

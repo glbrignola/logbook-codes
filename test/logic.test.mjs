@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { buildResult, mainGroups, searchActivities } from '../app/logic.js';
 import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, trainingsFor } from '../app/programs.js';
-import { ENDORSEMENTS, ENDORSEMENT_GROUPS, allConfirmed, fieldsOf, searchEndorsements, textParts } from '../app/endorsements.js';
+import { ENDORSEMENTS, ENDORSEMENT_GROUPS, allConfirmed, conditionsOf, fieldsOf, searchEndorsements, textParts } from '../app/endorsements.js';
 import { CHECK_ITEMS, STAGES, dateStatus, lastDay, stillNeeded } from '../app/checklist.js';
 import { SOURCES, handCheckDue, questionsFor, readChanges, showDate } from '../app/sources.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from '../app/additional.js';
@@ -348,9 +348,11 @@ test('ACS codes: a detailed code that is not listed gives its task', () => {
   for (const text of ['PA.X.A.K1', 'PA.']) assert.equal(find(text).task, undefined, text);
 });
 
-test('start page: only Private Pilot, Additional training and Flight review for airplane, single-engine land are available', () => {
+test('start page: only airplane, single-engine land has more than the flight review', () => {
   const built = CATEGORIES.flatMap(c => c.classes.flatMap(k => trainingsFor(c, k).filter(t => t.built).map(t => `${c.id}/${k.id}/${t.id}`)));
-  assert.deepEqual(built, [DEFAULT_PROGRAM, 'airplane/asel/additional', 'airplane/asel/review']);
+  const reviews = CATEGORIES.flatMap(c => c.classes.map(k => `${c.id}/${k.id}/review`));
+  assert.deepEqual([...built].sort(), [DEFAULT_PROGRAM, 'airplane/asel/additional', ...reviews].sort());
+  assert.ok(!isBuilt('airplane/none/review'));
   assert.equal(readProgram(DEFAULT_PROGRAM).title, 'Private Pilot, airplane, single-engine land');
   assert.ok(!isBuilt('airplane/amel/private') && !isBuilt(null));
 });
@@ -557,4 +559,21 @@ test('additional training: a flight review counts through the 24th calendar mont
   assert.equal(reviewLastDay('2026-01-10'), '2028-01-31');
   assert.equal(reviewLastDay('2026-02-28'), '2028-02-29');
   assert.equal(reviewLastDay('2026-12-31'), '2028-12-31');
+});
+
+test('flight review: gliders and helicopters have their own conditions', () => {
+  const plain = conditionsOf('a69', ['airplane', 'asel']);
+  assert.deepEqual(plain, ENDORSEMENTS.a69.conditions);
+  const glider = conditionsOf('a69', ['glider', 'none']);
+  assert.match(glider[0], /3 instructional flights/);
+  assert.deepEqual(glider.slice(1), plain.slice(1));
+  const helicopter = conditionsOf('a69', ['rotorcraft', 'helicopter']);
+  assert.deepEqual(helicopter.slice(0, 4), plain);
+  assert.match(helicopter[4], /R-22 or R-44/);
+  const four = [0, 1, 2, 3].map(i => `a69:${i}`);
+  assert.ok(allConfirmed('a69', four, ['rotorcraft', 'gyroplane']));
+  assert.ok(!allConfirmed('a69', four, ['rotorcraft', 'helicopter']));
+  assert.ok(allConfirmed('a69', [...four, 'a69:4'], ['rotorcraft', 'helicopter']));
+  const kinds = CATEGORIES.flatMap(c => [c.id, ...c.classes.map(k => k.id)]);
+  for (const k of [...Object.keys(ENDORSEMENTS.a69.differs), ...Object.keys(findTraining('review').warnings)]) assert.ok(kinds.includes(k), k);
 });

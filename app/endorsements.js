@@ -156,6 +156,11 @@ export const ENDORSEMENTS = {
     ac: 'A.69', rule: '61.56(a,c)', title: 'Flight review', additional: true, labels: { date: 'Date of the review' },
     text: 'I certify that [First name, MI, Last name], [grade of pilot certificate], [certificate number], has satisfactorily completed a flight review of 14 CFR § 61.56(a) on [date].',
     conditions: ['I gave at least 1 hour of flight training', 'I gave at least 1 hour of ground training, or the pilot is a flight instructor who does not need it under 61.56(f)', 'The review was in an aircraft for which the pilot is rated', 'The pilot completed the review satisfactorily'],
+    // Per category or class: conditions that replace the one at that place, or are added. 61.56(b) and SFAR 73, section 2(c).
+    differs: {
+      glider: { 0: 'I gave at least 1 hour of flight training, or at least 3 instructional flights in a glider, each with a flight to traffic pattern altitude' },
+      helicopter: { 4: 'The review is not for flying a Robinson R-22 or R-44' },
+    },
     valid: 'Through the last day of the 24th calendar month after the month of the review.',
   },
   a74: {
@@ -223,7 +228,13 @@ export function fieldsOf(id) {
   return [...new Map(found.map(p => [p.field, { key: fieldKey(id, p.field), label: labelOf(id, p) }])).values()];
 }
 
-export const allConfirmed = (id, confirmed) => ENDORSEMENTS[id].conditions.every((_, i) => confirmed.includes(`${id}:${i}`));
+// `kinds`: the category and class, such as ['rotorcraft', 'helicopter'].
+export const conditionsOf = (id, kinds = []) => {
+  const { conditions, differs = {} } = ENDORSEMENTS[id];
+  return Object.assign([...conditions], ...kinds.map(k => differs[k]));
+};
+
+export const allConfirmed = (id, confirmed, kinds) => conditionsOf(id, kinds).every((_, i) => confirmed.includes(`${id}:${i}`));
 
 // Finds situations by name, by number in the circular ("A.6") and by regulation ("61.87(n)").
 export function searchEndorsements(query) {
