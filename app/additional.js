@@ -1,4 +1,5 @@
 // Additional training for airplane, single-engine land: 61.31(e,f,g,i) and the flight review of 61.56.
+// The flight review is a choice of its own on the start page (`own`), with the same screen.
 // The endorsements themselves are in endorsements.js. Part 61 wording: see CHECKED in data.js.
 // Draft: not reviewed by an instructor yet. Add `confirmed: true` to a training after the review.
 import { endOfMonth } from './checklist.js';
@@ -61,7 +62,7 @@ export const TRAININGS = [
     exceptNote: 'Each of these must have been in a pressurized aircraft, or in a simulator or training device that represents one.',
   },
   {
-    id: 'review', title: 'Flight review', rule: '61.56', endorsement: 'a69',
+    id: 'review', own: true, title: 'Flight review', rule: '61.56', endorsement: 'a69',
     help: 'At least 1 hour of ground training and 1 hour of flight training. When the result is not satisfactory, log the training but do not write the endorsement; the FAA asks for no entry about the result.',
     groups: [{
       prefix: '61.56(a)', title: 'Review',

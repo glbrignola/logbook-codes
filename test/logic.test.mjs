@@ -348,9 +348,9 @@ test('ACS codes: a detailed code that is not listed gives its task', () => {
   for (const text of ['PA.X.A.K1', 'PA.']) assert.equal(find(text).task, undefined, text);
 });
 
-test('start page: only Private Pilot and Additional training for airplane, single-engine land are available', () => {
+test('start page: only Private Pilot, Additional training and Flight review for airplane, single-engine land are available', () => {
   const built = CATEGORIES.flatMap(c => c.classes.flatMap(k => trainingsFor(c, k).filter(t => t.built).map(t => `${c.id}/${k.id}/${t.id}`)));
-  assert.deepEqual(built, [DEFAULT_PROGRAM, 'airplane/asel/additional']);
+  assert.deepEqual(built, [DEFAULT_PROGRAM, 'airplane/asel/additional', 'airplane/asel/review']);
   assert.equal(readProgram(DEFAULT_PROGRAM).title, 'Private Pilot, airplane, single-engine land');
   assert.ok(!isBuilt('airplane/amel/private') && !isBuilt(null));
 });

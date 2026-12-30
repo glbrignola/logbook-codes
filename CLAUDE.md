@@ -70,7 +70,7 @@ Update button when they differ.
 14. "Look up code" shows the topics for a pasted code or entry. It only informs and never changes the lesson.
     61.87(c) is only in this look-up (see 13).
 15. The start page chooses category (61.5(b)(1)), class (61.5(b)(2-4)) and training: Private (subpart E), Commercial
-    (subpart F), Instrument (61.65) or Additional training (61.31). What is not built is shown as "Not available yet" and
+    (subpart F), Instrument (61.65), Additional training (61.31) or Flight review (61.56). What is not built is shown as "Not available yet" and
     cannot be opened. The app remembers the choice; Back opens the page again and keeps the ticks.
     All seven categories of 61.5(b) are listed. Rocket is not one of them. Glider and powered-lift have no classes, so the
     class step is skipped. The instrument rating exists only for airplane, helicopter and powered-lift; subpart F has
@@ -101,8 +101,9 @@ Update button when they differ.
     without `confirmed: true` (endorsements, activities, stages). His answers stay on his phone; he copies them into a
     message. When an item changes in the app, its old answer no longer counts and he is asked to look again. After an answer:
     check a change against the regulation first, then set `confirmed: true`, and the item leaves the page.
-23. Additional training is for pilots who already have a certificate: complex, high-performance, tailwheel, high altitude and
-    the flight review (61.56). One screen per training: what was done in this lesson gives the logbook line; what was done
+23. Additional training is for pilots who already have a certificate: complex, high-performance, tailwheel and high
+    altitude. The flight review (61.56) is a choice of its own under Training on the first page (`own` in `additional.js`),
+    with the same screen. One screen per training: what was done in this lesson gives the logbook line; what was done
     in earlier lessons is ticked separately and counts only for the endorsement, which appears when nothing is missing.
     The lesson ticks are kept on the device; earlier lessons, conditions and the date of the review are not. Endorsements
     with `additional: true` are not offered under Private Pilot. Look up, Endorsements and Checklist are hidden here,

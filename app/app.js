@@ -42,7 +42,10 @@ function load() {
   }
 }
 
-const isAdditional = () => readProgram(state.program)?.training.id === 'additional';
+// Additional training and the flight review share one screen. The flight review has no list to choose from.
+const isAdditional = () => ['additional', 'review'].includes(readProgram(state.program)?.training.id);
+const listed = TRAININGS.filter(t => !t.own);
+const openTraining = () => (readProgram(state.program).training.id === 'review' ? findTraining('review') : listed.find(t => t.id === state.training.id));
 
 function toggle(list, value) {
   state[list] = state[list].includes(value) ? state[list].filter(v => v !== value) : [...state[list], value];
@@ -231,10 +234,10 @@ function signCard(title) {
 const endorsementSource = () => `<p class="note">Texts: FAA ${ENDORSEMENTS_SOURCE}. Part 61 checked ${CHECKED.part61}. The instructor is responsible for the endorsement.</p>`;
 
 function renderTraining() {
-  const t = findTraining(state.training.id);
+  const t = openTraining();
   if (!t) {
     $('training-view').innerHTML = `<h2>Additional training</h2><p class="note">For a pilot who already has a certificate. Choose the training.</p>
-      <div class="options rows">${TRAININGS.map(x => `<button type="button" class="option" data-do="training" data-id="${x.id}"><span><b>${x.title}</b><small>${x.rule}${trainingLines(x, state.training.done).length ? ' · started' : ''}</small></span></button>`).join('')}</div>`;
+      <div class="options rows">${listed.map(x => `<button type="button" class="option" data-do="training" data-id="${x.id}"><span><b>${x.title}</b><small>${x.rule}${trainingLines(x, state.training.done).length ? ' · started' : ''}</small></span></button>`).join('')}</div>`;
     return;
   }
   const { done } = state.training;
@@ -377,9 +380,9 @@ function renderBar(r) {
     return;
   }
   if (isAdditional()) {
-    const t = findTraining(state.training.id);
+    const t = openTraining();
     $('bar').innerHTML = t ? `<p class="preview">${trainingLines(t, state.training.done).join(', ') || 'Tick what was done in the lesson.'}</p>
-      ${buttons(back('training', ''), clear())}` : buttons(back('view', 'start'));
+      ${buttons(t.own ? back('view', 'start') : back('training', ''), clear())}` : buttons(back('view', 'start'));
     return;
   }
   const empty = !r.codes.length;
@@ -493,7 +496,7 @@ const actions = {
     if (view === 'endorse') clearEndorsements(findSituation(situation).list);
     else if (view === 'checklist') seen = {};
     else if (view === 'lookup') $('lookup').value = '';
-    else if (isAdditional()) clearTraining(findTraining(state.training.id));
+    else if (isAdditional()) clearTraining(openTraining());
     else clearLesson();
     scrollTo(0, 0);
   },

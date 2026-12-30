@@ -68,7 +68,7 @@ const trainingItem = t => ({
 
 const endorsements = [
   ...ENDORSEMENT_GROUPS.flatMap(g => g.items.flatMap(s => s.list.map(id => [g.group, id]))),
-  ...TRAININGS.filter(t => ENDORSEMENTS[t.endorsement].additional).map(t => ['Additional training', t.endorsement]),
+  ...TRAININGS.filter(t => ENDORSEMENTS[t.endorsement].additional).map(t => [t.own ? 'Pilots with a certificate' : 'Additional training', t.endorsement]),
 ];
 const activities = [{ group: 'Discussed on the ground', items: GROUND }, ...FLIGHT, ...SOLO].flatMap(g => g.items.map(a => [g.group, a]));
 
@@ -79,7 +79,7 @@ export const PARTS = [
     items: activities.filter(([, a]) => !a.confirmed).map(a => activityItem(...a)) },
   { id: 'stages', title: 'Checklist stages', help: 'Are these the right endorsements for a student at this stage?',
     items: STAGES.filter(s => !s.confirmed).map(stageItem) },
-  { id: 'trainings', title: 'Additional training', help: 'Are these the right items and codes for a pilot who already has a certificate?',
+  { id: 'trainings', title: 'Additional training and flight review', help: 'Are these the right items and codes for a pilot who already has a certificate?',
     items: TRAININGS.filter(t => !t.confirmed).map(trainingItem) },
 ].filter(p => p.items.length);
 
