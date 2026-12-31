@@ -8,7 +8,7 @@ import {
 import { CHECK_ITEMS, STAGES, dateStatus, followConditions, itemOf, lastDay, stillNeeded } from './checklist.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from './additional.js';
 import { ACS_POINTS } from './acs.js';
-import { LISTS, allItems, findList, foundKeys, hoursLeft, isFound, itemKey, listItems, listRef, missingIn, readHours } from './requirements.js';
+import { LISTS, acsCount, acsState, allItems, findList, foundKeys, hoursLeft, isAcsBox, isFound, itemKey, listItems, listRef, missingIn, readHours, toggleAcs } from './requirements.js';
 import { SOURCES, SOURCES_KEY, dayOf, handCheckDue, questionsFor, readChanges, showDate } from './sources.js';
 import { FAMILY_KEYS, buildResult, mainGroups, searchActivities } from './logic.js';
 
@@ -386,10 +386,17 @@ const summaryText = l => {
   return missing.length ? `<h2>Still missing: ${missing.length}</h2><p>${missing.map(i => (i.key ? i.text : `<span class="whole">${i.code.replace('PA.', '')}</span>`)).join(' · ')}</p>` : '<h2>Everything completed</h2>';
 };
 
+// A box of the ACS list. `data-some`: partly ticked, shown as a dash.
+const acsBox = key => `<input type="checkbox" data-do="found" data-id="${key}" ${{ all: 'checked', some: 'data-some', none: '' }[acsState(key, ticked)]}`;
+const acsDone = (code, letters) => {
+  const { done, all } = acsCount(code, ticked, letters);
+  return `<span class="count ${done === all ? 'complete' : ''}">${done} of ${all} completed</span>`;
+};
+
 // The knowledge, risk management and skills of an ACS task. A point with a letter belongs to the one above it.
 const taskPoints = code => {
   const t = ACS_POINTS[code];
-  const part = (letter, title) => `<h3>${title}</h3>${t[letter].length ? `<ul>${t[letter].map(([number, text]) => `<li${/[a-z]$/.test(number) ? ' class="sub"' : ''}><b>${letter}${number}</b><span>${text}</span></li>`).join('')}</ul>` : '<p class="note">The ACS has none for this task.</p>'}`;
+  const part = (letter, title) => `<h3>${title}${t[letter].length ? ` ${acsDone(code, letter)}` : ''}</h3>${t[letter].length ? `<ul>${t[letter].map(([number, text]) => `<li${/[a-z]$/.test(number) ? ' class="sub"' : ''}><label class="check">${acsBox(`acs:${code}.${letter}${number}`)}><span><b>${letter}${number}</b> ${text}</span></label></li>`).join('')}</ul>` : '<p class="note">The ACS has none for this task.</p>'}`;
   return `<div class="points" id="points-${code}">${t.note ? `<p class="note">${t.note}</p>` : ''}${part('K', 'Knowledge')}${part('R', 'Risk management')}${part('S', 'Skills')}</div>`;
 };
 
@@ -422,8 +429,9 @@ function renderRequirements() {
     }
     if (ACS_POINTS[i.code]) {
       const open = openTasks.includes(i.code);
-      return `<div class="task"><label class="check"><input type="checkbox" data-do="found" data-id="${key}" aria-label="${i.code} ${i.text}" ${ticked.includes(key) ? 'checked' : ''}></label>
-        <button type="button" data-do="points" data-id="${i.code}" aria-expanded="${open}" aria-controls="points-${i.code}"><span>${text}</span></button></div>${open ? taskPoints(i.code) : ''}`;
+      const complete = acsState(key, ticked) === 'all';
+      return `<div class="acs ${complete ? 'complete' : ''}"><div class="task"><label class="check">${acsBox(key)} aria-label="${i.code} ${i.text}, all points"></label>
+        <button type="button" data-do="points" data-id="${i.code}" aria-expanded="${open}" aria-controls="points-${i.code}"><span>${text}<small>${acsDone(i.code)}</small></span></button></div>${open ? taskPoints(i.code) : ''}</div>`;
     }
     return check('found', key, ticked.includes(key), text);
   };
@@ -436,6 +444,8 @@ function renderRequirements() {
     ${l.also ? `<section class="card"><h2>Good to know</h2><ul>${l.also.map(x => `<li>${x}</li>`).join('')}</ul></section>` : ''}
     ${l.confirmed ? '' : '<p class="note draft"><b>Not reviewed by an instructor yet.</b></p>'}
     <p class="note">${l.source || `Part 61 checked ${CHECKED.part61}.`} Nothing in this list is saved. The instructor decides whether the student is ready.</p>`;
+  // HTML has no attribute for a partly ticked box.
+  for (const box of document.querySelectorAll('#requirements-view [data-some]')) box.indeterminate = true;
 }
 
 const changedSections = () => Object.values(changes || {}).flat();
@@ -613,7 +623,7 @@ const actions = {
     openList = id || null;
     scrollTo(0, 0);
   },
-  found: id => { ticked = ticked.includes(id) ? ticked.filter(k => k !== id) : [...ticked, id]; },
+  found: id => { ticked = isAcsBox(id) ? toggleAcs(id, ticked) : ticked.includes(id) ? ticked.filter(k => k !== id) : [...ticked, id]; },
   points: id => { openTasks = openTasks.includes(id) ? openTasks.filter(t => t !== id) : [...openTasks, id]; },
   openText: id => {
     const [place, own] = id.split(':');

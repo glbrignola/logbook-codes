@@ -90,13 +90,13 @@ footer > * { max-width: 608px; margin-inline: auto; display: block; }
 .option[aria-pressed=true] b::before { content: "\2713  "; }
 .option i { display: block; font-size: 13px; font-style: normal; font-weight: 600; color: var(--warn); }
 .option[aria-pressed=true] i { color: #ffd479; }
-/* The lists of the Training checklist: a green check mark when complete, an open orange circle when not. */
+/* The lists of the Training checklist: a green check mark when complete, a quiet grey circle when not. */
 .state { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-left: 5px solid var(--warn); }
 .state small span { font-weight: 700; color: var(--warn); white-space: nowrap; }
-.state::after { content: ''; flex: none; width: 26px; height: 26px; border: 3px solid var(--warn); border-radius: 50%; }
+.state::after { content: ''; flex: none; width: 26px; height: 26px; border: 2px solid var(--line); border-radius: 50%; }
 .state.complete { border-left-color: var(--ok); }
 .state.complete small span { color: var(--ok); }
-.state.complete::after { content: '\2713'; border-color: var(--ok); background: var(--ok); color: var(--card); font-size: 16px; font-weight: 700; line-height: 20px; text-align: center; }
+.state.complete::after { content: '\2713'; border: 3px solid var(--ok); background: var(--ok); color: var(--card); font-size: 16px; font-weight: 700; line-height: 20px; text-align: center; }
 .card.complete { border: 2px solid var(--ok); }
 .card.complete h2 { color: var(--ok); }
 .chosen { font-size: 14px; margin-block: 0 8px; }
@@ -143,10 +143,13 @@ dialog .buttons { margin-top: 16px; }
 .task button { flex: 1; min-width: 0; display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .task button::after { content: ''; flex: none; width: 9px; height: 9px; margin: 5px 4px 0; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .task button[aria-expanded=true]::after { transform: rotate(225deg); margin-top: 10px; }
-.points { border-left: 3px solid var(--line); margin: 0 0 14px; padding-left: 12px; font-size: 15px; }
+.acs { border-left: 5px solid var(--warn); margin: 12px 0; padding-left: 10px; }
+.acs.complete { border-left-color: var(--ok); }
+.count { font-size: 13px; font-weight: 700; color: var(--warn); white-space: nowrap; }
+.count.complete { color: var(--ok); }
+.points { padding-bottom: 6px; font-size: 15px; }
 .points h3 { font-size: 15px; margin: 12px 0 4px; }
 .points ul { list-style: none; margin: 0; padding: 0; }
-.points li { display: flex; gap: 8px; padding: 4px 0; }
-.points li b { flex: none; min-width: 34px; }
-.points li span { min-width: 0; overflow-wrap: anywhere; }
+.points li + li { border-top: 1px solid var(--line); }
+.points .check span { min-width: 0; overflow-wrap: anywhere; }
 .points .sub { padding-left: 16px; }

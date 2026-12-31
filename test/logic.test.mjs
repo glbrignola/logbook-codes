@@ -7,7 +7,7 @@ import { ENDORSEMENTS, ENDORSEMENT_GROUPS, allConfirmed, conditionsOf, datedText
 import { CHECK_ITEMS, STAGES, dateStatus, followConditions, isCertified, itemOf, lastDay, stillNeeded } from '../app/checklist.js';
 import { SOURCES, handCheckDue, questionsFor, readChanges, showDate } from '../app/sources.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from '../app/additional.js';
-import { LISTS, allItems, findList, foundKeys, hoursLeft, isFound, itemCode, itemKey, listItems, missingIn, readHours } from '../app/requirements.js';
+import { LISTS, acsCount, acsState, allItems, findList, foundKeys, hoursLeft, isFound, itemCode, itemKey, listItems, missingIn, readHours, toggleAcs } from '../app/requirements.js';
 import { ACS_POINTS } from '../app/acs.js';
 import { lookUp } from '../app/lookup.js';
 import { PARTS, answerOf, doneIn, mark, nextOpen, report } from '../app/review.js';
@@ -731,6 +731,27 @@ test('ACS points: every task has them, in order, without seaplane and archived p
   for (const p of allPoints) assert.ok(/^[A-Z]/.test(p.text) && !/Archived|PA\.|[#\\<>]|\.\.|\(ASES, AMES\)\.?$/.test(p.text.replace('(ASEL, AMEL) or takeoff path (ASES, AMES).', '')), p.code + p.text);
   // Every code of the lesson page exists.
   for (const code of Object.keys(ACS).filter(c => c.split('.').length > 3)) assert.ok(allPoints.some(p => p.code === code), code);
+});
+
+test('ACS boxes: a task is complete when every point is, and its box ticks or clears them all', () => {
+  const left = ticked => missingIn(findList('acs'), foundKeys(ticked, () => false), {}).map(i => i.code);
+  const all = allPoints.filter(p => p.code.startsWith('PA.I.F.')).map(p => `acs:${p.code}`);
+  // One by one, without the point that has parts: that one follows from its parts.
+  let ticked = [];
+  for (const k of all.filter(x => x !== 'acs:PA.I.F.K2')) {
+    assert.ok(left(ticked).includes('PA.I.F'));
+    ticked = toggleAcs(k, ticked);
+  }
+  assert.ok(!left(ticked).includes('PA.I.F') && left(ticked).length === 44);
+  assert.equal(acsState('acs:PA.I.F.K2', ticked), 'all');
+  assert.deepEqual(acsCount('PA.I.F', ticked), { done: all.length, all: all.length });
+  // One point less, and the task is no longer complete.
+  ticked = toggleAcs('acs:PA.I.F.K2a', ticked);
+  assert.deepEqual([acsState('acs:PA.I.F', ticked), acsState('acs:PA.I.F.K2', ticked), acsCount('PA.I.F', ticked).done], ['some', 'some', all.length - 2]);
+  ticked = toggleAcs('acs:PA.I.F', ticked);
+  assert.equal(acsState('acs:PA.I.F', ticked), 'all');
+  assert.deepEqual(toggleAcs('acs:PA.I.F', ticked), []);
+  for (const code of Object.keys(ACS_POINTS)) assert.equal(acsState(`acs:${code}`, toggleAcs(`acs:${code}`, [])), 'all', code);
 });
 
 // Made from the PDF of the FAA by local/tools/faa.py: the words next to every code.

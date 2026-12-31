@@ -2,6 +2,7 @@
 // tick from the student's logbook. Nothing of it is saved. Part 61 wording: see CHECKED in data.js.
 // Draft: not reviewed by an instructor yet. Add `confirmed: true` to a list after the review.
 import { CHECKED, FAMILIES } from './data.js';
+import { ACS_POINTS } from './acs.js';
 
 const items = (family, prefix, notes = {}) => Object.entries(FAMILIES[family].items)
   .map(([item, text]) => ({ code: `${prefix}(${item})`, text, note: notes[item] }));
@@ -115,7 +116,7 @@ export const LISTS = [
   },
   {
     id: 'acs', ref: 'FAA-S-ACS-6C', source: `ACS: ${CHECKED.acs}.`, title: 'Airman Certification Standards',
-    help: 'The tasks of the practical test, for single-engine land. Tick what the student was trained in, up to the standard. Tap the name of a task to see its points.',
+    help: 'The tasks of the practical test, for single-engine land. Tap the name of a task to see its points, and tick what the student was trained in, up to the standard. A task is completed when every point is. The box of a task ticks all its points at once.',
     groups: ACS_AREAS,
     also: ['The ACS itself has more, such as the references of every task and the rules for the test.', 'Tasks only for seaplanes or multiengine airplanes are left out, so some letters and area X are missing.'],
   },
@@ -128,8 +129,40 @@ export const itemKey = (l, i) => `${l.id}:${i.key || i.code}`;
 export const listRef = l => l.ref || l.id;
 export const itemCode = (l, i) => (l.ref ? i.code : l.id + i.code);
 
-// All found keys: what was ticked here, and what `isSeen` finds in the endorsement checklist.
-export const foundKeys = (ticked, isSeen) => [...ticked, ...LISTS.flatMap(l => allItems(l).filter(i => i.same && isSeen(i.same)).map(i => itemKey(l, i)))];
+// The ACS tasks. A box stands for a task (PA.I.F), a point (PA.I.F.K2) or a part of a point (PA.I.F.K2a). Only the smallest ones
+// are stored in `ticked`: a point with parts, and a task, are complete when everything below them is. So they always agree.
+const SMALLEST = new Map();
+for (const [task, t] of Object.entries(ACS_POINTS)) {
+  const all = ['K', 'R', 'S'].flatMap(l => t[l].map(([n]) => l + n));
+  const parts = p => all.filter(o => o !== p && o.replace(/[a-z]$/, '') === p);
+  const smallest = p => (parts(p).length ? parts(p) : [p]).map(x => `acs:${task}.${x}`);
+  for (const p of all) SMALLEST.set(`acs:${task}.${p}`, smallest(p));
+  SMALLEST.set(`acs:${task}`, [...new Set(all.flatMap(smallest))]);
+}
+export const isAcsBox = key => SMALLEST.has(key);
+
+// 'all', 'some' or 'none' of what is below this box is ticked.
+export function acsState(key, ticked) {
+  const below = SMALLEST.get(key);
+  const n = below.filter(k => ticked.includes(k)).length;
+  return n === below.length ? 'all' : n ? 'some' : 'none';
+}
+
+// A tap on a box: ticks everything below it, or clears it when it was complete.
+export function toggleAcs(key, ticked) {
+  const below = SMALLEST.get(key);
+  const rest = ticked.filter(k => !below.includes(k));
+  return acsState(key, ticked) === 'all' ? rest : [...rest, ...below];
+}
+
+// The boxes of a task, or of one part of it (`letter`: K, R or S): how many are complete, and how many there are.
+export function acsCount(task, ticked, letters = 'KRS') {
+  const keys = [...letters].flatMap(l => ACS_POINTS[task][l].map(([n]) => `acs:${task}.${l}${n}`));
+  return { done: keys.filter(k => acsState(k, ticked) === 'all').length, all: keys.length };
+}
+
+// All found keys: what was ticked here, the ACS tasks that are complete, and what `isSeen` finds in the endorsement checklist.
+export const foundKeys = (ticked, isSeen) => [...ticked, ...Object.keys(ACS_POINTS).map(c => `acs:${c}`).filter(k => acsState(k, ticked) === 'all'), ...LISTS.flatMap(l => allItems(l).filter(i => i.same && isSeen(i.same)).map(i => itemKey(l, i)))];
 
 // Reads what was typed: 12.5 or 12,5. Null when it is no number.
 export function readHours(text = '') {
