@@ -352,7 +352,7 @@ function endorsementChecklist() {
   return `<section id="checklist"><h2>Endorsement checklist</h2>
     <p class="note">Choose the stage of the student. Tick what you find in the logbook.</p>
     <div class="chips">${STAGES.map(s => `<button type="button" class="chip" data-do="stage" data-id="${s.id}" aria-pressed="${s === now}">${s.title}</button>`).join('')}</div>
-    ${now ? `<section class="card summary ${missing.length ? 'attention' : ''}" role="status"><h2>${missing.length ? `Still needed: ${missing.length}` : 'All endorsements of this stage found'}</h2>
+    ${now ? `<section class="card summary ${missing.length ? 'attention' : 'complete'}" role="status"><h2>${missing.length ? `Still needed: ${missing.length}` : 'All endorsements of this stage completed'}</h2>
       ${missing.length ? `<p>${missing.map(id => CHECK_ITEMS[id].title).join(' · ')}</p>` : '<p class="note">Look below for what only applies sometimes.</p>'}</section>
     ${card('Needed now', 'Must be in the logbook at this stage.', 'need')}
     ${card('Only if it applies', 'Not counted above.', 'maybe')}
