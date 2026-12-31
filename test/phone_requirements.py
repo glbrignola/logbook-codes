@@ -34,6 +34,7 @@ with sync_playwright() as p:
     for k in range(1,names.count()): names.nth(k).click()
     names.first.click();bar('Clear');names.first.click() if not g.locator('.points').count() else None
     task=g.locator('.acs').first;main=task.locator('.task input');points=task.locator('.points input');n=points.count()
+    left=lambda e:e.bounding_box()['x'];print('indented',left(points.first)-left(main));assert left(points.first)-left(main)>=16
     assert not main.is_checked();points.first.click();print('one point: partly',main.evaluate('e=>e.indeterminate'),task.locator('.count').first.inner_text());assert main.evaluate('e=>e.indeterminate');shot('p2')
     for k in range(n): points.nth(k).set_checked(True)
     done=main.is_checked() and g.locator('.acs.complete').count()==1;print('all points: task ticked',done,task.locator('.count').first.inner_text(),'| fits',fits());assert done;shot('p3')
