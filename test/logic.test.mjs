@@ -677,8 +677,11 @@ test('every endorsement that expires asks for a date', () => {
 test('endorsements: the date in front, and the day it expires at the end', () => {
   assert.equal(datedText('a7', true), 'On [signed on] I certify that [First name, MI, Last name] has received the required training to qualify for solo flying. I have determined that they meet the applicable requirements of 14 CFR § 61.87(p) and are proficient to make solo flights in [M/M]. This endorsement expires on [end date].');
   assert.equal(datedText('a69'), ENDORSEMENTS.a69.text);
+  // This one has the date of the flight; its own date stands in the signature line.
+  assert.equal(datedText('a10'), ENDORSEMENTS.a10.text);
+  assert.deepEqual(Object.keys(ENDORSEMENTS).filter(id => ENDORSEMENTS[id].signedBelow), ['a10']);
   for (const [id, e] of Object.entries(ENDORSEMENTS)) {
-    if (id === 'a69') continue;
+    if (id === 'a69' || id === 'a10') continue;
     // "On 30 Dec 2026 I certify that" or "I have reviewed".
     assert.match(datedText(id), /^On \[signed on\] I (certify that|have reviewed) /, id);
     assert.equal(datedText(id), `On [signed on] ${e.text}`, id);
@@ -725,16 +728,18 @@ test('ACS points: every task has them, in order, without seaplane and archived p
       assert.deepEqual(order, [...order].sort((a, b) => a - b), code + l);
     }
   }
-  for (const p of allPoints) if (p.text !== null) assert.ok(/^[A-Z]/.test(p.text) && !/Archived|PA\.|[#\\<>]|\.\.|\(ASES, AMES\)\.?$/.test(p.text.replace('(ASEL, AMEL) or takeoff path (ASES, AMES).', '')), p.code + p.text);
-  assert.deepEqual(allPoints.filter(p => p.text === null).map(p => p.code), ['PA.I.F.K1', 'PA.I.F.K2', 'PA.I.G.K2', 'PA.II.D.K1', 'PA.VIII.C.S1']);
+  for (const p of allPoints) assert.ok(/^[A-Z]/.test(p.text) && !/Archived|PA\.|[#\\<>]|\.\.|\(ASES, AMES\)\.?$/.test(p.text.replace('(ASEL, AMEL) or takeoff path (ASES, AMES).', '')), p.code + p.text);
   // Every code of the lesson page exists.
   for (const code of Object.keys(ACS).filter(c => c.split('.').length > 3)) assert.ok(allPoints.some(p => p.code === code), code);
 });
 
-test('ACS points: the words are those of the ACS', { skip: !existsSync(acsText) }, () => {
-  const plain = text => text.toLowerCase().replace(/pa\.[ivx]+\.[a-z]\.[krs]\d+[a-z]?(?=\s)/g, '').replace(/[^a-z0-9±°+]/g, '');
-  const source = plain(readFileSync(acsText, 'latin1').replace(/^\s*\d+\s*$/gm, ''));
-  const missing = allPoints.filter(p => p.text && !source.includes(plain(p.text))).map(p => p.code);
-  // A stray character of the reprint stands in the middle of this one.
-  assert.deepEqual(missing, ['PA.VII.A.S5']);
+// Made from the PDF of the FAA by local/tools/faa.py: the words next to every code.
+const faaPoints = new URL('../local/acs6c-faa.json', import.meta.url);
+test('ACS points: every point has the words of the FAA, and none is left out by mistake', { skip: !existsSync(faaPoints) }, () => {
+  const plain = text => text.replace(/^[a-z]\. /, '').replace(/([a-z])- (?=[a-z])/gi, '$1-').replace(/[‘’]/g, '\'').replace(/[“”]/g, '"').replace(/–/g, '-')
+    .replace('(POH)\\Airplane', '(POH)/Airplane').replace('recognition impending', 'recognition of impending');
+  const faa = JSON.parse(readFileSync(faaPoints, 'utf8'));
+  for (const p of allPoints) assert.equal(p.text, plain(faa[p.code]), p.code);
+  const left = Object.keys(faa).filter(c => ACS_POINTS[c.split('.').slice(0, 3).join('.')] && !allPoints.some(p => p.code === c));
+  for (const c of left) assert.match(faa[c], /\[Archived\]|\(ASES, AMES\)\.?$/, c);
 });

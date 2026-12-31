@@ -64,12 +64,17 @@ with sync_playwright() as p:
         g.locator('#endorse-view .chip[data-do=endorse]',has=g.get_by_text(name,exact=True)).or_(g.locator('#endorse-view .chip[data-do=endorse]').filter(has_text=name)).first.click()
         for box_ in g.locator('#endorse-view [data-do=endorseConfirm]').all(): box_.set_checked(True)
         for card in g.locator('#endorse-view [id^=text-]').all():
-            field=card.locator('[type=date]')
-            text=card.locator('.endorsement').first;before=text.inner_text();field.fill(d);after=text.inner_text();seen+=1;texts[card.get_attribute('id')]=after
-            if after==before or d[:4] not in after or field.count()!=1 or '20' in card.locator('.signature').inner_text() or 'instructor signature' not in card.locator('.signature').inner_text(): bad.append(name)
+            field=card.locator('[data-sign],[data-date]');below=card.get_attribute('id')=='text-a10'
+            text=card.locator('.signature' if below else '.endorsement').first;before=text.inner_text();field.fill(d);after=text.inner_text();seen+=1;texts[card.get_attribute('id')]=after
+            if after==before or d[:4] not in after or field.count()!=1 or ('20' in card.locator('.signature').inner_text())!=below or 'instructor signature' not in card.locator('.signature').inner_text(): bad.append(name)
         narrow=narrow and fits()
         if name=='First solo': shot('s1')
         if 'Class B' in name: shot('s2')
+        if g.locator('#text-a10').count():
+            # The date of the flight is chosen, may be in the future, and stands in the text; the date of signing stands below.
+            card=g.locator('#text-a10');line=card.locator('.endorsement').first;flight=card.locator('[data-field="a10.date"]');flight.fill('2099-03-05')
+            print('flight date',flight.get_attribute('type'),'5 Mar 2099' in line.inner_text(),'| no date at the start',line.inner_text().startswith('I have reviewed'),'| signed',card.locator('.signature').inner_text().replace('\n',' '),'| fits',fits());shot('s3')
+            flight.fill('');print('flight date empty again','date of the flight' in line.inner_text())
         bar('Clear')
         if g.locator('#endorse-view .signature').count(): bad.append('clear '+name)
         bar('Back')

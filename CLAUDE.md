@@ -23,7 +23,8 @@ The app stores no student data; only the current ticks and the details of the fl
   decision 10). `python test/phone.py [address]` checks the screens in Edge at phone size, also offline;
   `python test/phone_review.py [address]` checks the review page, `phone_requirements.py` the Training checklist, `phone_flight_review.py` the flight review for all aircraft, `phone_additional.py` Additional
   training. Run them at the same time
-- `local/`: not in Git. `acs6c.txt` is the text of the ACS, to look up codes; `ac61-65k.txt` that of the endorsement circular
+- `local/`: not in Git. `private_airplane_acs_6.pdf` is the ACS of the FAA, `acs6c-faa.json` its words per code (made by
+  `python -I local/tools/faa.py <pdf> <json>`); `acs6c.txt` is an older reprint with errors; `ac61-65k.txt` is the endorsement circular
 - `npm start`: runs the app on http://localhost:4173
 - `.github/workflows/pages.yml`: every push to `main` runs the tests and publishes `app/` to GitHub Pages.
   The repository is public: no names, email addresses or student data in files or commits
@@ -138,18 +139,21 @@ Update button when they differ.
     user decided to put it in the text: "On 31 Dec 2026 I certify that ...", and at the end "This endorsement expires on ..."
     (A.5, A.6, A.7, A.12, A.13), so not in the signature line. `datedText` adds this; `text` stays the FAA text word for word,
     and a line below says what is not from the FAA. The flight review has only the date of the review, from the FAA text.
+    Exception: A.10 (each solo cross-country flight) already has the date of the flight in the FAA text, so it does not start
+    with a date; its own date stands in the signature line, as in the circular (`signedBelow`). The date of the flight is
+    chosen in a date field and may be in the future.
 30. The endorsements that expire (A.1, A.5, A.6, A.7, A.12, A.13; `expires` in `CHECK_ITEMS`) show with that date until when
     they are valid; the checklist shares it. For solo and the practical test the regulation counts from the training. No
     separate training date, decided by the user: the endorsement is given on the day the training is complete.
-31. In the ACS list the box ticks a task; its name shows the points of the ACS (`acs.js`), only to read. Five points are
-    `null`, because the reprint has clearly wrong words there: the app says so instead of guessing. The FAA PDF settles them.
+31. In the ACS list the box ticks a task; its name shows the points of the ACS (`acs.js`), only to read. The words are
+    those of the FAA PDF; two typing errors of the FAA are corrected (see the top of `acs.js`).
 
 ## Sources
 
 - Part 61: eCFR (public API: `https://www.ecfr.gov/api/versioner/v1/full/<date>/title-14.xml?part=61&section=61.87`),
   version of 2026-12-22. Ask for one section at a time with a short pause: many at once gives "429 Too Many Requests"
-- ACS: FAA-S-ACS-6C, November 2023, read from the Gleim reprint because faa.gov blocks automated reading.
-  That reprint has some numbering errors in the risk items, so check new `R` codes against the FAA PDF
+- ACS: FAA-S-ACS-6C, November 2023, from the FAA PDF in `local/`, downloaded by hand because faa.gov blocks automated
+  reading. All points were compared with it on 31 December 2026
 - Endorsements: AC 61-65K, 14 November 2025 (it replaced J, and J replaced H). The PDF and `ac61-65k.txt` are in `local/`;
   a test compares the texts and is skipped where that file is missing. A new revision has to be downloaded by hand
 

@@ -1,7 +1,6 @@
 // The knowledge (K), risk management (R) and skills (S) of every ACS task for airplane, single-engine land.
-// From the text of FAA-S-ACS-6C (November 2023), word for word: a test compares it. That text is a reprint, so:
-// - some numbers in it were wrong or doubled and are corrected here by their order (PA.II.B.R2, PA.II.F.R4, PA.III.B.R2 and R3)
-// - `null`: the words in the reprint are clearly wrong. The app says so; fill them in from the PDF of the FAA.
+// From the PDF of the FAA, FAA-S-ACS-6C (November 2023), word for word: a test compares it. Two typing errors of the FAA are
+// corrected: "recognition impending stall" (PA.VII.B.K2, PA.VII.C.K2) and a \ for a / (PA.IX.B.S2).
 // Left out: what is archived, and what is only for seaplanes. `note`: a short version of an instruction for the test.
 export const ACS_POINTS = {
   'PA.I.A': {
@@ -17,7 +16,7 @@ export const ACS_POINTS = {
       ['2', 'Flying unfamiliar aircraft or operating with unfamiliar flight display systems and avionics.'],
     ],
     S: [
-      ['1', 'Apply requirements to act as pilot-in-command (PIC) under Visual Flight Rules (VFR)'],
+      ['1', 'Apply requirements to act as pilot-in-command (PIC) under Visual Flight Rules (VFR) in a scenario given by the evaluator.'],
     ],
   },
   'PA.I.B': {
@@ -34,7 +33,7 @@ export const ACS_POINTS = {
       ['3b', 'Using an approved Minimum Equipment List (MEL)'],
       ['3c', 'Kinds of Operation Equipment List (KOEL)'],
       ['3d', 'Required discrepancy records or placards'],
-      ['4', 'Standard and special airworthiness certificates and their associated operational limitations'],
+      ['4', 'Standard and special airworthiness certificates and their associated operational limitations.'],
     ],
     R: [
       ['1', 'Inoperative equipment discovered prior to flight.'],
@@ -84,7 +83,7 @@ export const ACS_POINTS = {
     ],
     S: [
       ['1', 'Use available aviation weather resources to obtain an adequate weather briefing.'],
-      ['2', 'Analyze the implications of at least 3 of the conditions listed in K3a through K3l, using actual weather or weather conditions provided by the evaluator.'],
+      ['2', 'Analyze the implications of at least three of the conditions listed in K3a through K3l, using actual weather or weather conditions provided by the evaluator.'],
       ['3', 'Correlate weather information to make a go/no-go decision.'],
     ],
   },
@@ -113,7 +112,7 @@ export const ACS_POINTS = {
     ],
     S: [
       ['1', 'Prepare, present, and explain a cross-country flight plan assigned by the evaluator, including a risk analysis based on real-time weather, to the first fuel stop.'],
-      ['2', 'Apply pertinent information from appropriate and current aeronautical charts, Chart Supplements; NOTAMs relative to airport, runway and taxiway closures; and other flight publications.'],
+      ['2', 'Apply pertinent information from appropriate and current aeronautical charts, Chart Supplements; Notices to Air Missions (NOTAMs) relative to airport, runway and taxiway closures; and other flight publications.'],
       ['3', 'Create a navigation plan and simulate filing a VFR flight plan.'],
       ['4', 'Recalculate fuel reserves based on a scenario provided by the evaluator.'],
       ['5', 'Use an electronic flight bag (EFB), if applicable.'],
@@ -131,14 +130,14 @@ export const ACS_POINTS = {
     ],
     S: [
       ['1', 'Identify and comply with the requirements for basic VFR weather minimums and flying in particular classes of airspace.'],
-      ['2', 'Correctly identify airspace and operate in accordance with associated communication and equipment requirements'],
+      ['2', 'Correctly identify airspace and operate in accordance with associated communication and equipment requirements.'],
       ['3', 'Identify the requirements for operating in SUA or within a TFR. Identify and comply with special air traffic rules (SATR) and SFRA operations, if applicable.'],
     ],
   },
   'PA.I.F': {
     K: [
-      ['1', null],
-      ['2', null],
+      ['1', 'Elements related to performance and limitations by explaining the use of charts, tables, and data to determine performance.'],
+      ['2', 'Factors affecting performance, including:'],
       ['2a', 'Atmospheric conditions'],
       ['2b', 'Pilot technique'],
       ['2c', 'Airplane configuration'],
@@ -172,7 +171,7 @@ export const ACS_POINTS = {
       ['1i', 'Environmental'],
       ['1j', 'Deicing and anti-icing'],
       ['1l', 'Oxygen system'],
-      ['2', null],
+      ['2', 'Indications of and procedures for managing system abnormalities or failures.'],
     ],
     R: [
       ['1', 'Detection of system malfunctions or failures.'],
@@ -180,7 +179,7 @@ export const ACS_POINTS = {
       ['3', 'Monitoring and management of automated systems.'],
     ],
     S: [
-      ['1', 'Operate at least 3 of the systems listed in K1a through K1l appropriately.'],
+      ['1', 'Operate at least three of the systems listed in K1a through K1l appropriately.'],
       ['2', 'Complete the appropriate checklist(s).'],
     ],
   },
@@ -210,7 +209,7 @@ export const ACS_POINTS = {
       ['4', 'Confirmation and expectation bias.'],
     ],
     S: [
-      ['1', 'Associate the symptoms and effects for at least 3 of the conditions listed in K1a through K1l with the cause(s) and corrective action(s).'],
+      ['1', 'Associate the symptoms and effects for at least three of the conditions listed in K1a through K1l with the cause(s) and corrective action(s).'],
       ['2', 'Perform self-assessment, including fitness for flight and personal minimums, for actual flight or a scenario given by the evaluator.'],
     ],
   },
@@ -275,7 +274,7 @@ export const ACS_POINTS = {
   },
   'PA.II.D': {
     K: [
-      ['1', null],
+      ['1', 'Current airport aeronautical references and information resources such as the Chart Supplement, airport diagram, and Notices to Air Missions (NOTAMs).'],
       ['2', 'Taxi instructions/clearances.'],
       ['3', 'Airport markings, signs, and lights.'],
       ['4', 'Visual indicators for wind.'],
@@ -455,7 +454,7 @@ export const ACS_POINTS = {
       ['6', 'Left turning tendencies.'],
     ],
     R: [
-      ['1', 'Selection of runway or takeoff path based on aircraft performance and limitations, available distance, and wind.'],
+      ['1', 'Selection of runway based on pilot capability, airplane performance and limitations, available distance, and wind.'],
       ['2', 'Effects of:'],
       ['2a', 'Crosswind'],
       ['2b', 'Windshear'],
@@ -481,7 +480,7 @@ export const ACS_POINTS = {
       ['9', 'Lift off at the lowest possible airspeed and remain in ground effect while accelerating to VX or VY, as appropriate.'],
       ['10', 'Establish a pitch attitude for VX or VY, as appropriate, and maintain selected airspeed +10/-5 knots during the climb.'],
       ['11', 'Configure the airplane after a positive rate of climb has been verified or in accordance with airplane manufacturer\'s instructions.'],
-      ['12', 'Maintain VX or VY, as appropriate, +10/-5 knots to a safe maneuvering altitude'],
+      ['12', 'Maintain VX or VY, as appropriate, +10/-5 knots to a safe maneuvering altitude.'],
       ['13', 'Maintain directional control and proper wind-drift correction throughout takeoff and climb.'],
       ['14', 'Comply with noise abatement procedures, as applicable.'],
     ],
@@ -744,7 +743,7 @@ export const ACS_POINTS = {
       ['2', 'Navigate by pilotage.'],
       ['3', 'Navigate by means of pre-computed headings, groundspeeds, elapsed time, and reference to landmarks or checkpoints.'],
       ['4', 'Use the magnetic direction indicator in navigation, including turns to headings.'],
-      ['5', 'Verify position within 3 nautical miles of the flight-planned route.'],
+      ['5', 'Verify position within three nautical miles of the flight-planned route.'],
       ['6', 'Arrive at the en route checkpoints within five minutes of the initial or revised estimated time of arrival (ETA) and provide a destination estimate.'],
       ['7', 'Maintain the selected altitude, ±200 feet and heading, ±15°.'],
     ],
@@ -802,7 +801,7 @@ export const ACS_POINTS = {
     R: [
       ['1', 'Collision hazards.'],
       ['2', 'Distractions, task prioritization, loss of situational awareness, or disorientation.'],
-      ['3', 'Recording times over waypoint.'],
+      ['3', 'Recording times over waypoints.'],
       ['4', 'When to seek assistance or declare an emergency in a deteriorating situation.'],
     ],
     S: [
@@ -835,7 +834,7 @@ export const ACS_POINTS = {
   },
   'PA.VII.B': {
     K: [
-      ['1', 'Aerodynamics associated with stalls in various airplane configurations, including the relationship between angle of attack, airspeed, load factor, power setting, airplane weight and center of gravity, airplane attitude, and yaw effects'],
+      ['1', 'Aerodynamics associated with stalls in various airplane configurations, including the relationship between angle of attack, airspeed, load factor, power setting, airplane weight and center of gravity, airplane attitude, and yaw effects.'],
       ['2', 'Stall characteristics as they relate to airplane design, and recognition of impending stall and full stall indications using sight, sound, or feel.'],
       ['3', 'Factors and situations that can lead to a power-off stall and actions that can be taken to prevent it.'],
       ['4', 'Fundamentals of stall recovery.'],
@@ -930,7 +929,7 @@ export const ACS_POINTS = {
       ['8', 'Trimming the aircraft.'],
     ],
     S: [
-      ['1', 'Maintain straight-and-level flight using proper instrument cross-check and interpretation and coordinated control application.'],
+      ['1', 'Maintain straight-and-level flight using proper instrument cross-check and interpretation, and coordinated control application.'],
       ['2', 'Maintain altitude ±200 feet, heading ±20°, and airspeed ±10 knots.'],
     ],
   },
@@ -953,7 +952,7 @@ export const ACS_POINTS = {
       ['8', 'Trimming the aircraft.'],
     ],
     S: [
-      ['1', 'Transition to the climb pitch attitude and power setting on an assigned heading using proper instrument cross-check and interpretation and coordinated flight control application.'],
+      ['1', 'Transition to the climb pitch attitude and power setting on an assigned heading using proper instrument cross-check and interpretation, and coordinated flight control application.'],
       ['2', 'Climb at a constant airspeed to specific altitudes in straight flight and turns.'],
       ['3', 'Level off at the assigned altitude and maintain altitude ±200 feet, heading ±20°, and airspeed ±10 knots.'],
     ],
@@ -977,7 +976,7 @@ export const ACS_POINTS = {
       ['8', 'Trimming the aircraft.'],
     ],
     S: [
-      ['1', null],
+      ['1', 'Transition to the descent pitch attitude and power setting on an assigned heading using proper instrument cross-check and interpretation, and coordinated flight control application.'],
       ['2', 'Descend at a constant airspeed to specific altitudes in straight flight and turns.'],
       ['3', 'Level off at the assigned altitude and maintain altitude ±200 feet, heading ±20°, and airspeed ±10 knots.'],
     ],
@@ -1012,8 +1011,7 @@ export const ACS_POINTS = {
       ['4', 'Appropriate use of automation, if applicable.'],
     ],
     R: [
-      ['1', 'Instrument flying hazards, including failure to maintain visual flight rules (VFR), spatial disorientation, loss of control, fatigue, stress, and emergency off airport landings.'],
-      ['2', 'When to seek assistance or declare an emergency in a deteriorating situation.'],
+      ['1', 'Situations that could lead to loss of control in-flight (LOC-I) or unusual attitudes in-flight (e.g., stress, task saturation, inadequate instrument scan distractions, and spatial disorientation).'],
       ['3', 'Collision hazards.'],
       ['4', 'Distractions, task prioritization, loss of situational awareness, or disorientation.'],
       ['5', 'Interpreting flight instruments.'],
@@ -1050,7 +1048,7 @@ export const ACS_POINTS = {
       ['4', 'Aircraft performance and limitations.'],
     ],
     R: [
-      ['1', 'Altitude, wind, terrain, obstructions, gliding distance, and available landing distance considerations'],
+      ['1', 'Altitude, wind, terrain, obstructions, gliding distance, and available landing distance considerations.'],
       ['2', 'Collision hazards.'],
       ['3', 'Configuring the airplane.'],
       ['4', 'Distractions, task prioritization, loss of situational awareness, or disorientation.'],
@@ -1116,7 +1114,7 @@ export const ACS_POINTS = {
       ['4', 'Startle response.'],
     ],
     S: [
-      ['1', 'Determine appropriate action for simulated emergencies specified by the evaluator, from at least 3 of the elements or sub-elements listed in K1 through K5.'],
+      ['1', 'Determine appropriate action for simulated emergencies specified by the evaluator, from at least three of the elements or sub-elements listed in K1 through K5.'],
       ['2', 'Complete the appropriate checklist(s).'],
     ],
   },

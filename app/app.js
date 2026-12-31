@@ -195,6 +195,10 @@ const esc = text => text.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const situationSection = (title, items) => (items.length ? `<section><h2>${title}</h2><div class="chips">${items.map(s => `
   <button type="button" class="chip situation" data-do="endorse" data-id="${s.id}">${s.title}</button>`).join('')}</div></section>` : '');
 
+// A date is chosen, not typed. An older version of the app kept typed text here: that is not shown.
+const isDateField = key => key.endsWith('.date');
+const shownField = (key, value = '') => (!isDateField(key) ? value : /^\d{4}-\d\d-\d\d$/.test(value) ? showDate(value) : '');
+
 // The FAA text, with what was filled in. What is not filled in stays a blank to write by hand.
 // `dates`: { date, end }, for the parts that the app adds.
 const endorsementText = (id, text, dates = {}) => textParts(text).map(p => {
@@ -202,12 +206,12 @@ const endorsementText = (id, text, dates = {}) => textParts(text).map(p => {
   if (p.text || p.fixed) return p.text || p.fixed;
   if (p.blank) return `<span class="blank">${p.blank}</span>`;
   const key = fieldKey(id, p.field);
-  const value = key === 'a69.date' ? reviewDate && showDate(reviewDate) : state.endorse.fields[key] || '';
+  const value = key === 'a69.date' ? reviewDate && showDate(reviewDate) : shownField(key, state.endorse.fields[key]);
   const label = labelOf(id, p).toLowerCase();
   return `<span class="${value ? 'filled' : 'blank'}" data-show="${key}" data-empty="${label}">${esc(value) || label}</span>`;
 }).join('');
 
-const fieldInput = f => `<label class="field">${f.label}<input type="text" data-field="${f.key}" value="${esc(state.endorse.fields[f.key] || '')}" autocomplete="off"></label>`;
+const fieldInput = f => `<label class="field">${f.label}<input type="${isDateField(f.key) ? 'date' : 'text'}" data-field="${f.key}" value="${esc(state.endorse.fields[f.key] || '')}" autocomplete="off"></label>`;
 
 // The flight review has a date that is not saved, and shows until when the review counts.
 const reviewInput = () => `<label class="field">Date of the review<input type="date" data-review data-id="review-date" value="${reviewDate}"></label>
@@ -244,19 +248,19 @@ function endorsementCard(id, when) {
       ${ready ? `${fields.map(f => (f.key === 'a69.date' ? reviewInput() : fieldInput(f))).join('')}
         ${expires ? dateInput(item) : ''}${expires || id === 'a69' ? '' : signInput(id)}
         <p class="endorsement">${endorsementText(id, datedText(id, ends), dates)}</p>
-        ${id === 'a69' ? '' : `<p class="note">Not in the FAA text: the date at the start${ends ? ', and the last sentence' : ''}.</p>`}
+        ${e.signedBelow || id === 'a69' ? '' : `<p class="note">Not in the FAA text: the date at the start${ends ? ', and the last sentence' : ''}.</p>`}
         ${e.missing ? `<p class="note draft"><b>Check:</b> ${e.missing.what} You can add:</p><p class="endorsement">${endorsementText(id, e.missing.add)}</p>` : ''}
-        ${signLine()}`
+        ${signLine(e.signedBelow, date)}`
     : '<p class="note">Confirm each condition to see the text.</p>'}
       ${e.valid ? `<p class="note"><b>Valid:</b> ${e.valid}</p>` : ''}
       ${e.record ? `<p class="note"><b>Your own record:</b> ${e.record}</p>` : ''}
     </section>`;
 }
 
-// The circular also has the date in this line. Here it is in the text.
-function signLine() {
+// The circular also has the date in this line. Here it is in the text, except where the text has the date of the flight.
+function signLine(dated, date) {
   const { expires } = state.endorse;
-  return `<p class="endorsement signature">/s/ <span class="blank">instructor signature</span> <span class="blank">certificate number</span>CFI ${expires ? 'Exp.' : 'RE'} <span class="blank">${expires ? 'expiration date' : 'recent experience end date'}</span></p>`;
+  return `<p class="endorsement signature">/s/ ${dated ? `<span class="${date ? 'filled' : 'blank'}">${date ? showDate(date) : 'date'}</span> ` : ''}<span class="blank">instructor signature</span> <span class="blank">certificate number</span>CFI ${expires ? 'Exp.' : 'RE'} <span class="blank">${expires ? 'expiration date' : 'recent experience end date'}</span></p>`;
 }
 
 function signInput(id) {
@@ -385,7 +389,7 @@ const summaryText = l => {
 // The knowledge, risk management and skills of an ACS task. A point with a letter belongs to the one above it.
 const taskPoints = code => {
   const t = ACS_POINTS[code];
-  const part = (letter, title) => `<h3>${title}</h3>${t[letter].length ? `<ul>${t[letter].map(([number, text]) => `<li${/[a-z]$/.test(number) ? ' class="sub"' : ''}><b>${letter}${number}</b><span>${text || '<i>The words of this point were not clear in our copy. Read it in the ACS of the FAA.</i>'}</span></li>`).join('')}</ul>` : '<p class="note">The ACS has none for this task.</p>'}`;
+  const part = (letter, title) => `<h3>${title}</h3>${t[letter].length ? `<ul>${t[letter].map(([number, text]) => `<li${/[a-z]$/.test(number) ? ' class="sub"' : ''}><b>${letter}${number}</b><span>${text}</span></li>`).join('')}</ul>` : '<p class="note">The ACS has none for this task.</p>'}`;
   return `<div class="points" id="points-${code}">${t.note ? `<p class="note">${t.note}</p>` : ''}${part('K', 'Knowledge')}${part('R', 'Risk management')}${part('S', 'Skills')}</div>`;
 };
 
@@ -728,9 +732,10 @@ for (const id of ['endorse-view', 'training-view']) $(id).addEventListener('inpu
   const value = e.target.value.trim();
   state.endorse.fields[key] = value;
   save();
+  const shown = shownField(key, value);
   document.querySelectorAll(`[data-show="${key}"]`).forEach(el => {
-    el.textContent = value || el.dataset.empty;
-    el.className = value ? 'filled' : 'blank';
+    el.textContent = shown || el.dataset.empty;
+    el.className = shown ? 'filled' : 'blank';
   });
 });
 
