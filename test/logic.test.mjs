@@ -664,3 +664,11 @@ test('checklist: an endorsement with every condition confirmed ticks its box, ne
   assert.equal(itemOf('a7'), 'solo');
   assert.ok(isCertified('solo', ['a7:0', 'a7:1', 'a7:2']) && !isCertified('solo', ['a6:0', 'a7:1', 'a7:2']));
 });
+
+test('every endorsement that expires asks for a date', () => {
+  const dated = Object.values(CHECK_ITEMS).filter(i => i.date).flatMap(i => i.ids);
+  const expires = Object.keys(ENDORSEMENTS).filter(id => /90 days|calendar month/.test(ENDORSEMENTS[id].valid || ''));
+  // The flight review has a date of its own, which is part of its text.
+  assert.deepEqual([...dated].sort(), expires.filter(id => id !== 'a69').sort());
+  assert.deepEqual([...dated].sort(), ['a1', 'a12', 'a13', 'a5', 'a6', 'a7']);
+});

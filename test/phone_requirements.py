@@ -49,6 +49,14 @@ with sync_playwright() as p:
     go();tick(1);bar('Back');print('one less: box empty',not pre().is_checked());go();print('the others stay',cond());tick(1);bar('Clear');bar('Back');print('Clear at the endorsement clears the box',not pre().is_checked())
     go();[tick(k) for k in range(3)];bar('Back');bar('Clear');print('Clear in the list: box empty',not pre().is_checked());go();print('and the conditions',cond());bar('Back')
     g.locator('#requirements-view [data-do=seen][data-id=solo]').click();g.locator('#nav-endorse').click();g.locator('[data-do=stage][data-id=first]').click();g.locator('[data-date=solo]').fill('2026-01-01');g.locator('#endorse-view [data-id="first-solo:a6"]').click()
-    print('too old is shown',g.locator('#text-a6 .draft').inner_text(),'| fits',fits());bar('Clear')
+    print('no date before the conditions',g.locator('#text-a6 [type=date]').count()==0);[g.locator(f'#endorse-view [data-id="a6:{k}"]').click() for k in range(3)]
+    date=g.locator('#text-a6 [type=date]');line=lambda:g.locator('#text-a6 .field:has([type=date]) + .note').inner_text();print('date from the checklist',date.input_value(),line());d=g.evaluate("new Date(Date.now()-864e5).toISOString().slice(0,10)")
+    date.fill(d);print('new date',d,line(),'| text still shown',g.locator('#text-a6 .endorsement').count()==1,'| fits',fits());shot('d1')
+    date.fill('');print('no date',line());date.fill(d);bar('Back');print('same date in the checklist',g.locator('#checklist [data-date=solo]').input_value()==d)
+    bar('Clear')
+    for name,ids in (('Next 90 days','a7'),('Solo at night','a5'),('Practical test','a1')):
+        g.locator('#endorse-view .chip[data-do=endorse]',has_text=name).first.click()
+        for k in range(g.locator(f'[data-id^="{ids}:"]').count()): g.locator(f'[data-id="{ids}:{k}"]').click()
+        g.locator(f'#text-{ids} [type=date]').fill(d);print(ids,g.locator(f'#text-{ids} .field:has([type=date]) + .note').inner_text(),fits());bar('Clear');print('  cleared',g.locator('#endorse-view [type=date]').count()==0);bar('Back')
     b.close()
 print('errors',errs)

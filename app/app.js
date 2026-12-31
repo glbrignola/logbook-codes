@@ -206,23 +206,30 @@ const fieldInput = f => `<label class="field">${f.label}<input type="text" data-
 const reviewInput = () => `<label class="field">Date of the review<input type="date" data-review data-id="review-date" value="${reviewDate}"></label>
   ${reviewDate ? `<p class="note"><b>Counts through ${showDate(reviewLastDay(reviewDate))}.</b></p>` : ''}`;
 
+// The date of an endorsement that expires, and until when it is valid. The checklist and the endorsement share it.
+function dateInput(item) {
+  const today = dayOf(new Date());
+  const date = seen[item]?.date || '';
+  const status = dateStatus(item, date, today);
+  return `<label class="field">${CHECK_ITEMS[item].date}
+      <input type="date" data-date="${item}" data-id="date-${item}" value="${date}" max="${today}"></label>
+      <p class="note ${status.ok ? '' : 'draft'}">${date ? `<b>${status.text}</b>` : status.text}</p>`;
+}
+
 // One endorsement: its conditions, and the text once all of them are confirmed. `when` is only for student pilots.
 function endorsementCard(id, when) {
   const e = ENDORSEMENTS[id];
   const { confirmed } = state.endorse;
   const ready = allConfirmed(id, confirmed, aircraftKinds());
   const fields = fieldsOf(id).filter(f => f.key !== 'model');
-  // The date in the checklist can say that the training is too old, also when every condition is ticked.
   const item = isAdditional() ? null : itemOf(id);
-  const status = item && seen[item]?.date ? dateStatus(item, seen[item].date, dayOf(new Date())) : null;
-  const tooOld = status && !status.ok ? status.text : '';
   return `<section class="card ${ready ? '' : 'attention'}" id="text-${id}">
       <h2>${e.title}</h2>
       <p class="note"><b>${e.rule}</b> · ${e.ac} in the circular</p>
       ${when ? `<p class="note">${when}</p>` : ''}
-      ${tooOld ? `<p class="note draft"><b>${tooOld}</b> See the date in the checklist.</p>` : ''}
       ${conditionsOf(id, aircraftKinds()).map((text, i) => check('endorseConfirm', `${id}:${i}`, confirmed.includes(`${id}:${i}`), text)).join('')}
       ${ready ? `${fields.map(f => (f.key === 'a69.date' ? reviewInput() : fieldInput(f))).join('')}
+        ${item && CHECK_ITEMS[item].date ? dateInput(item) : ''}
         <p class="endorsement">${endorsementText(id, e.text)}</p>
         ${e.missing ? `<p class="note draft"><b>Check:</b> ${e.missing.what} You can add:</p><p class="endorsement">${endorsementText(id, e.missing.add)}</p>` : ''}`
     : '<p class="note">Confirm each condition to see the text.</p>'}
@@ -304,10 +311,7 @@ function endorsementChecklist() {
   const row = (id, group) => {
     const item = CHECK_ITEMS[id];
     const rules = item.ids.map(e => `${ENDORSEMENTS[e].ac} (${ENDORSEMENTS[e].rule})`).join(', ');
-    const status = dateStatus(id, seen[id]?.date, today);
-    const date = item.date && seen[id] && group !== 'earlier' ? `<label class="field">${item.date}
-      <input type="date" data-date="${id}" data-id="date-${id}" value="${seen[id].date || ''}" max="${today}"></label>
-      <p class="note ${status.ok ? '' : 'draft'}">${status.ok ? status.text : `<b>${status.text}</b>`}</p>` : '';
+    const date = item.date && seen[id] && group !== 'earlier' ? dateInput(id) : '';
     return `<div class="item">${check('seen', id, Boolean(seen[id]), `<b>${(group === 'earlier' && item.earlier) || item.title}</b><small>${rules}</small><small>${item.note}</small>`)}
       ${textButton(id, now.open?.[id])}${date}</div>`;
   };
@@ -702,8 +706,10 @@ $('requirements-view').addEventListener('input', e => {
 
 $('endorse-view').addEventListener('change', e => {
   const id = e.target.dataset.date;
-  if (!id || !seen[id]) return;
+  if (!id) return;
   const restore = keepPlace(e.target);
+  // At an endorsement the box can be empty, when it was emptied by hand. A date ticks it again.
+  seen[id] ||= { auto: true };
   seen[id].date = e.target.value;
   render();
   restore();
