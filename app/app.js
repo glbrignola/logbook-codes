@@ -281,8 +281,7 @@ function renderTraining() {
 function renderEndorse() {
   const source = endorsementSource();
   if (!situation) {
-    $('endorse-view').innerHTML = `<div class="head"><p class="note">Choose what the endorsement is for.</p>
-      <button type="button" class="plain" data-do="toChecklist" data-id="all">Checklist</button></div>
+    $('endorse-view').innerHTML = `<p class="note">Choose what the endorsement is for.</p>
       ${ENDORSEMENT_GROUPS.map(g => situationSection(g.group, g.items)).join('')}${endorsementChecklist()}${source}`;
     return;
   }
@@ -556,12 +555,6 @@ const actions = {
   trainedEarlier: id => { earlier = earlier.includes(id) ? earlier.filter(d => d !== id) : [...earlier, id]; },
   stage: id => { stage = id; },
   seen: id => { if (seen[id]) delete seen[id]; else seen[id] = {}; },
-  // Renders first: the checklist has to be on the screen before the page can go there.
-  toChecklist: () => {
-    actions.view('endorse');
-    render();
-    $('checklist').scrollIntoView();
-  },
   list: id => {
     openList = id || null;
     scrollTo(0, 0);
@@ -643,7 +636,7 @@ document.addEventListener('click', e => {
   if (el.dataset.do === 'copy') { copy(el); return; }
   if (el.dataset.do === 'update') { update(el); return; }
   const { do: action, id } = el.dataset;
-  const restore = ['view', 'home', 'cancel', 'erase', 'clear', 'open', 'endorse', 'openText', 'training', 'goBack', 'toChecklist', 'list'].includes(action) ? null : keepPlace(el);
+  const restore = ['view', 'home', 'cancel', 'erase', 'clear', 'open', 'endorse', 'openText', 'training', 'goBack', 'list'].includes(action) ? null : keepPlace(el);
   actions[action](id);
   render();
   restore?.();

@@ -44,7 +44,7 @@ with sync_playwright() as p:
     print('endorsement fits 320',g.evaluate('document.documentElement.scrollWidth<=innerWidth'));g.reload();g.locator('#nav-endorse').click();g.locator('[data-do=endorse]',has_text='First solo').click()
     print('aircraft remembered',g.locator('[data-field=model]').input_value(),'| to confirm again',g.locator('.card.attention').count());pick('Clear');print('cleared',g.locator('.card.attention').count(),'to confirm, aircraft empty:',g.locator('[data-field=model]').input_value()=='')
     pick('Back');pick('Back');g.get_by_role('searchbox').fill('checkride');print('search endorsements',g.locator('.chip').all_inner_texts())
-    g.locator('#nav-endorse').click();g.locator('[data-do=toChecklist]').click();print('jump to the checklist',g.evaluate("document.querySelector('#checklist').getBoundingClientRect().top<200"));g.locator('[data-do=stage][data-id=xc]').click();g.locator('[data-do=seen][data-id=solo]').click()
+    g.locator('#nav-endorse').click();g.locator('[data-do=stage][data-id=xc]').click();g.locator('[data-do=seen][data-id=solo]').click()
     summary=lambda:g.locator('.summary').inner_text().replace('\n',' ')
     print('checklist',summary());g.locator('[data-date=solo]').fill('2026-01-01');print('old solo',summary())
     print('checklist fits 320',g.evaluate('document.documentElement.scrollWidth<=innerWidth'));g.locator('[data-do=openText][data-id="solo-xc:a9"]').click()
