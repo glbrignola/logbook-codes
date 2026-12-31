@@ -3,25 +3,24 @@
 import { allConfirmed } from './endorsements.js';
 import { addDays, showDate } from './sources.js';
 
-// `ids`: the endorsements that count. `open`: the situation with the text. `date`: what to fill in to see until when it is valid.
-// `signed`: that date is the date of signing itself.
+// `ids`: the endorsements that count. `open`: the situation with the text. `expires`: its date tells until when it is valid.
 export const CHECK_ITEMS = {
   citizenship: { title: 'U.S. citizenship', ids: ['a14'], open: 'citizenship', note: 'Or a copy of the document is on file. For other nationalities the TSA has other rules.' },
   pretest: { title: 'Pre-solo knowledge test', ids: ['a3'], open: 'first-solo', note: 'For this make and model.' },
   pretraining: { title: 'Pre-solo flight training', ids: ['a4'], open: 'first-solo', note: 'For this make and model.' },
-  solo: { title: 'Solo flight, not older than 90 days', earlier: 'Solo flight', ids: ['a6', 'a7'], open: 'next-solo', note: 'For this make and model. A.6 the first time, then A.7.', date: 'Date of the training' },
-  night: { title: 'Solo at night', ids: ['a5'], open: 'night-solo', note: 'Only to fly solo at night.', date: 'Date of the night training' },
+  solo: { title: 'Solo flight, not older than 90 days', earlier: 'Solo flight', ids: ['a6', 'a7'], open: 'next-solo', note: 'For this make and model. A.6 the first time, then A.7.', expires: true },
+  night: { title: 'Solo at night', ids: ['a5'], open: 'night-solo', note: 'Only to fly solo at night.', expires: true },
   near: { title: 'Another airport within 25 NM', ids: ['a8'], open: 'solo-25', note: 'Only to practice takeoffs and landings there.' },
   xc: { title: 'Solo cross-country, general', ids: ['a9'], open: 'solo-xc', note: 'For this category, make and model.' },
   xcflight: { title: 'Solo cross-country, each flight', ids: ['a10'], open: 'solo-xc-flight', note: 'A new one for every flight.' },
   repeat: { title: 'Repeated flights within 50 NM', ids: ['a11'], open: 'solo-50', note: 'Replaces the one for each flight on that route.' },
-  classb: { title: 'Class B airspace', ids: ['a12'], open: 'class-b', note: 'Only to fly solo in that airspace.', date: 'Date of the endorsement', signed: true },
-  classbairport: { title: 'Airport in Class B airspace', ids: ['a13'], open: 'class-b-airport', note: 'Only to use that airport solo.', date: 'Date of the endorsement', signed: true },
+  classb: { title: 'Class B airspace', ids: ['a12'], open: 'class-b', note: 'Only to fly solo in that airspace.', expires: true },
+  classbairport: { title: 'Airport in Class B airspace', ids: ['a13'], open: 'class-b-airport', note: 'Only to use that airport solo.', expires: true },
   highperf: { title: 'High-performance airplane', ids: ['a73'], open: 'high-performance', note: 'Only with an engine of more than 200 horsepower. One time.' },
   complex: { title: 'Complex airplane', ids: ['a72'], open: 'complex', note: 'Only with retractable gear, flaps and a controllable pitch propeller. One time.' },
   tailwheel: { title: 'Tailwheel airplane', ids: ['a75'], open: 'tailwheel', note: 'Only in a tailwheel airplane. One time.' },
   knowledge: { title: 'Knowledge test', ids: ['a36'], open: 'knowledge', note: 'Before the knowledge test.' },
-  prerequisites: { title: 'Prerequisites for the practical test', ids: ['a1'], open: 'practical', note: 'Training within 2 calendar months before the month of application.', date: 'Date of the last training for the test', months: 2 },
+  prerequisites: { title: 'Prerequisites for the practical test', ids: ['a1'], open: 'practical', note: 'Training within 2 calendar months before the month of application.', expires: true, months: 2 },
   practical: { title: 'Practical test', ids: ['a37'], open: 'practical', note: 'In addition to the prerequisites.' },
   review: { title: 'Review of the knowledge test', ids: ['a2'], open: 'practical', note: 'Only when the test report shows deficient subjects.' },
   retest: { title: 'Retest after a failed test', ids: ['a77'], open: 'retest', note: 'Only after a failed test.' },
@@ -66,15 +65,9 @@ export function dateStatus(id, date, today) {
   return last < today ? { ok: false, text: `Too old since ${showDate(last)}.` } : { ok: true, text: `${what} through ${showDate(last)}.` };
 }
 
-// What is wrong with the date of signing. An endorsement cannot be older than the training or the review it certifies.
-export function signProblem(date, training, today) {
-  if (date && date > today) return 'This date is in the future.';
-  return date && training && date < training ? 'This date is before the date above.' : '';
-}
-
 // `found`: { solo: { date: '2026-12-01' } } for what was seen in the logbook. Gives what is still missing or too old.
 export function stillNeeded(stage, found, today) {
-  const old = id => CHECK_ITEMS[id].date && !dateStatus(id, found[id].date, today).ok;
+  const old = id => CHECK_ITEMS[id].expires && !dateStatus(id, found[id].date, today).ok;
   // 61.93(b)(2)(iv): repeated flights within 50 NM need no separate endorsement for each flight.
   const replaced = id => id === 'xcflight' && found.repeat;
   return [...stage.need.filter(id => !replaced(id) && (!found[id] || old(id))), ...stage.earlier.filter(id => !found[id])];

@@ -133,14 +133,12 @@ Update button when they differ.
     condition is confirmed, the box is ticked; when one is taken away again, that box is empty, unless it was ticked by
     hand. Clear empties both. Additional training is not linked, and
     neither are the lesson ticks: a lesson is not the whole training.
-29. Every endorsement that expires (A.1, A.5, A.6, A.7, A.12, A.13) asks for a date when its conditions are confirmed, and
-    shows until when it is valid, as the flight review does. The date is the one of the checklist (`date` in
-    `CHECK_ITEMS`), is never saved, and does not change the FAA text. A.8, A.9 and A.11 have no date of their own: they
-    depend on the solo endorsement.
-30. Every endorsement has a date of its own, "Date of the endorsement", filled in by the instructor and never saved. It
-    stands in the signature line directly below each text, where the circular has it (`/s/ [date]`), so the FAA text stays
-    word for word. It is not the date of the training, from which the 90 days of a solo endorsement count; for Class B
-    the two are the same field (`signed` in `CHECK_ITEMS`). The app warns when it is before the training or in the future.
+29. Every endorsement has one date, "Date of the endorsement", asked when its conditions are confirmed and never saved. It
+    stands in the signature line directly below the text, where the circular has it (`/s/ [date]`), so the FAA text stays
+    word for word. The flight review uses the date of the review.
+30. The endorsements that expire (A.1, A.5, A.6, A.7, A.12, A.13; `expires` in `CHECK_ITEMS`) show with that date until when
+    they are valid; the checklist shares it. For solo and the practical test the regulation counts from the training. No
+    separate training date, decided by the user: the endorsement is given on the day the training is complete.
 
 ## Sources
 

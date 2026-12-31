@@ -22,11 +22,11 @@ with sync_playwright() as p:
     on=lambda:g.get_by_role('button',name='Continue').click()
     back();back();print('review not in the list, own choice on the first page',g.locator('.option',has_text='Flight review').count()==1);g.locator('.option',has_text='Flight review').click();on();print('opens at once',g.locator('#training-view h2').first.inner_text());tick('61.56(a):1');tick('61.56(a):2')
     for i in range(4): g.locator(f'[data-id="a69:{i}"]').click()
-    g.locator('[data-review]').fill('2026-12-30');print('review',code(),'|',g.locator('.card .note',has_text='Counts through').inner_text(),'|',g.locator('.endorsement .filled').inner_text(),'| fits',fits());shot('t4')
-    g.locator('[data-sign=a69]').fill('2026-12-30');print('signed',g.locator('.signature .filled').inner_text(),fits())
+    g.locator('[data-review]').fill('2026-12-30');print('review',code(),'|',g.locator('.card .note',has_text='Counts through').inner_text(),'|',g.locator('.endorsement:not(.signature) .filled').inner_text(),'| fits',fits());shot('t4')
+    print('signed',g.locator('.signature .filled').inner_text(),'| one date',g.locator('#training-view [type=date]').count()==1)
     g.locator('[data-do=clear]').click();print('cleared',code());tick('61.56(a):1');tick('61.56(a):2')
     for i in range(4): g.locator(f'[data-id="a69:{i}"]').click()
-    print('date forgotten',g.locator('[data-review]').input_value()=='',g.locator('[data-sign=a69]').input_value()=='')
+    print('date forgotten',g.locator('[data-review]').input_value()=='')
     back();print('review: back to the first page',g.locator('#start-view').is_visible());g.locator('.option',has_text='Additional training').click();on();g.locator('[data-id=tailwheel]').click()
     wide=[]
     for i in ('complex','highperf','altitude'):

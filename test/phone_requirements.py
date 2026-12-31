@@ -60,7 +60,7 @@ with sync_playwright() as p:
         g.locator('#endorse-view .chip[data-do=endorse]',has=g.get_by_text(name,exact=True)).or_(g.locator('#endorse-view .chip[data-do=endorse]').filter(has_text=name)).first.click()
         for box_ in g.locator('#endorse-view [data-do=endorseConfirm]').all(): box_.set_checked(True)
         for card in g.locator('#endorse-view [id^=text-]').all():
-            field=card.locator('[data-sign]') if card.locator('[data-sign]').count() else card.locator('[data-date]')
+            field=card.locator('[type=date]')
             before=card.locator('.signature').inner_text();field.fill(d);after=card.locator('.signature').inner_text();seen+=1
             if 'date' not in before[:9] or d[:4] not in after or field.count()!=1: bad.append(name)
         narrow=narrow and fits()
@@ -70,8 +70,6 @@ with sync_playwright() as p:
         if g.locator('#endorse-view .signature').count(): bad.append('clear '+name)
         bar('Back')
     print('dated',seen,'endorsements in',len(names),'situations | wrong',bad,'| fits',narrow)
-    g.locator('#endorse-view .chip[data-do=endorse]',has_text='First solo').click();[g.locator(f'#endorse-view [data-id="a6:{k}"]').click() for k in range(3)]
-    g.locator('#text-a6 [data-date]').fill(d);g.locator('#text-a6 [data-sign]').fill('2026-01-02');print('signed before the training',g.locator('#text-a6 .field:has([data-sign]) + .draft').inner_text());bar('Clear');bar('Back')
     for name,ids in (('Next 90 days','a7'),('Solo at night','a5'),('Practical test','a1')):
         g.locator('#endorse-view .chip[data-do=endorse]',has_text=name).first.click()
         for k in range(g.locator(f'[data-id^="{ids}:"]').count()): g.locator(f'[data-id="{ids}:{k}"]').click()

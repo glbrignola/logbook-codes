@@ -5,7 +5,7 @@ import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, train
 import {
   ENDORSEMENTS, ENDORSEMENT_GROUPS, ENDORSEMENTS_SOURCE, allConfirmed, conditionsOf, fieldKey, fieldsOf, findSituation, labelOf, searchEndorsements, textParts,
 } from './endorsements.js';
-import { CHECK_ITEMS, STAGES, dateStatus, followConditions, itemOf, signProblem, stillNeeded } from './checklist.js';
+import { CHECK_ITEMS, STAGES, dateStatus, followConditions, itemOf, stillNeeded } from './checklist.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from './additional.js';
 import { LISTS, allItems, findList, foundKeys, hoursLeft, isFound, itemKey, listItems, missingIn, readHours } from './requirements.js';
 import { SOURCES, SOURCES_KEY, dayOf, handCheckDue, questionsFor, readChanges, showDate } from './sources.js';
@@ -213,7 +213,7 @@ function dateInput(item) {
   const today = dayOf(new Date());
   const date = seen[item]?.date || '';
   const status = dateStatus(item, date, today);
-  return `<label class="field">${CHECK_ITEMS[item].date}
+  return `<label class="field">Date of the endorsement
       <input type="date" data-date="${item}" data-id="date-${item}" value="${date}" max="${today}"></label>
       <p class="note ${status.ok ? '' : 'draft'}">${date ? `<b>${status.text}</b>` : status.text}</p>`;
 }
@@ -225,18 +225,19 @@ function endorsementCard(id, when) {
   const ready = allConfirmed(id, confirmed, aircraftKinds());
   const fields = fieldsOf(id).filter(f => f.key !== 'model');
   const item = isAdditional() ? null : itemOf(id);
-  const trainingDate = id === 'a69' ? reviewDate : seen[item]?.date;
+  // One date per endorsement: the training or review is complete on the day the instructor signs.
+  const expires = Boolean(item && CHECK_ITEMS[item].expires);
+  const date = id === 'a69' ? reviewDate : expires ? seen[item]?.date : signDates[id];
   return `<section class="card ${ready ? '' : 'attention'}" id="text-${id}">
       <h2>${e.title}</h2>
       <p class="note"><b>${e.rule}</b> · ${e.ac} in the circular</p>
       ${when ? `<p class="note">${when}</p>` : ''}
       ${conditionsOf(id, aircraftKinds()).map((text, i) => check('endorseConfirm', `${id}:${i}`, confirmed.includes(`${id}:${i}`), text)).join('')}
       ${ready ? `${fields.map(f => (f.key === 'a69.date' ? reviewInput() : fieldInput(f))).join('')}
-        ${item && CHECK_ITEMS[item].date ? dateInput(item) : ''}
-        ${datedBySigning(item) ? '' : signInput(id, trainingDate)}
+        ${expires ? dateInput(item) : ''}${expires || id === 'a69' ? '' : signInput(id)}
         <p class="endorsement">${endorsementText(id, e.text)}</p>
         ${e.missing ? `<p class="note draft"><b>Check:</b> ${e.missing.what} You can add:</p><p class="endorsement">${endorsementText(id, e.missing.add)}</p>` : ''}
-        ${signLine(datedBySigning(item) ? trainingDate : signDates[id])}`
+        ${signLine(date)}`
     : '<p class="note">Confirm each condition to see the text.</p>'}
       ${e.valid ? `<p class="note"><b>Valid:</b> ${e.valid}</p>` : ''}
       ${e.record ? `<p class="note"><b>Your own record:</b> ${e.record}</p>` : ''}
@@ -250,16 +251,12 @@ function signLine(date) {
   return `<p class="endorsement signature">/s/ ${shown} <span class="blank">your signature</span> <span class="blank">certificate number</span>CFI ${expires ? 'Exp.' : 'RE'} <span class="blank">${expires ? 'expiration date' : 'recent experience end date'}</span></p>`;
 }
 
-// For Class B the 90 days count from the date of the endorsement itself, so there one date does both.
-const datedBySigning = item => Boolean(item && CHECK_ITEMS[item].signed);
-
-function signInput(id, trainingDate) {
+function signInput(id) {
   const today = dayOf(new Date());
   const date = signDates[id] || '';
-  const wrong = signProblem(date, trainingDate, today);
   return `<label class="field">Date of the endorsement
       <input type="date" data-sign="${id}" data-id="sign-${id}" value="${date}" max="${today}"></label>
-      ${wrong ? `<p class="note draft"><b>${wrong}</b></p>` : ''}`;
+      ${date > today ? '<p class="note draft"><b>This date is in the future.</b></p>' : ''}`;
 }
 
 function certificateCard() {
@@ -334,7 +331,7 @@ function endorsementChecklist() {
   const row = (id, group) => {
     const item = CHECK_ITEMS[id];
     const rules = item.ids.map(e => `${ENDORSEMENTS[e].ac} (${ENDORSEMENTS[e].rule})`).join(', ');
-    const date = item.date && seen[id] && group !== 'earlier' ? dateInput(id) : '';
+    const date = item.expires && seen[id] && group !== 'earlier' ? dateInput(id) : '';
     return `<div class="item">${check('seen', id, Boolean(seen[id]), `<b>${(group === 'earlier' && item.earlier) || item.title}</b><small>${rules}</small><small>${item.note}</small>`)}
       ${textButton(id, now.open?.[id])}${date}</div>`;
   };
@@ -355,7 +352,7 @@ function endorsementChecklist() {
 // A box that both checklists have is stored once, in `seen`. One with a date that is too old does not count as found.
 const foundNow = () => {
   const today = dayOf(new Date());
-  return foundKeys(ticked, id => seen[id] && (!CHECK_ITEMS[id].date || dateStatus(id, seen[id].date, today).ok));
+  return foundKeys(ticked, id => seen[id] && (!CHECK_ITEMS[id].expires || dateStatus(id, seen[id].date, today).ok));
 };
 
 // Opens the text of an endorsement: the situation, and in it the endorsement itself.
@@ -400,7 +397,7 @@ function renderRequirements() {
       return `<button type="button" class="suggestion" data-do="list" data-id="${i.follows}"><span>${text}<small>${isFound(l, i, foundNow(), typedHours) ? 'Complete' : 'Not complete yet'} in list ${i.follows}</small></span><span class="plain">Open</span></button>`;
     }
     if (i.same) {
-      const status = CHECK_ITEMS[i.same].date && seen[i.same]?.date ? dateStatus(i.same, seen[i.same].date, dayOf(new Date())).text : '';
+      const status = CHECK_ITEMS[i.same].expires && seen[i.same]?.date ? dateStatus(i.same, seen[i.same].date, dayOf(new Date())).text : '';
       return `<div class="item">${check('seen', i.same, Boolean(seen[i.same]), text + (status ? `<small><b>${status}</b></small>` : ''))}${textButton(i.same, i.open)}</div>`;
     }
     return check('found', key, ticked.includes(key), text);
