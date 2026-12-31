@@ -137,6 +137,10 @@ Update button when they differ.
     shows until when it is valid, as the flight review does. The date is the one of the checklist (`date` in
     `CHECK_ITEMS`), is never saved, and does not change the FAA text. A.8, A.9 and A.11 have no date of their own: they
     depend on the solo endorsement.
+30. Every endorsement has a date of its own, "Date of the endorsement", filled in by the instructor and never saved. It
+    stands in the signature line directly below each text, where the circular has it (`/s/ [date]`), so the FAA text stays
+    word for word. It is not the date of the training, from which the 90 days of a solo endorsement count; for Class B
+    the two are the same field (`signed` in `CHECK_ITEMS`). The app warns when it is before the training or in the future.
 
 ## Sources
 

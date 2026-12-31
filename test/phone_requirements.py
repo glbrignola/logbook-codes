@@ -43,20 +43,38 @@ with sync_playwright() as p:
     bar('Clear');g.locator('#nav-endorse').click();g.locator('[data-do=stage][data-id=first]').click();print('Clear cleared both',not(box('pretraining') or box('solo') or box('pretest')))
     g.locator('#nav-requirements').click();open_('61.87');pre=lambda:g.locator('#requirements-view [data-do=seen][data-id=pretest]');cond=lambda:[g.locator(f'#endorse-view [data-id="a3:{k}"]').is_checked() for k in range(3)]
     go=lambda:g.locator('#requirements-view [data-id="first-solo:a3"]').click()
-    pre().click();go();print('box leaves the conditions empty',cond(),'| no text',g.locator('#text-a3 .endorsement').count()==0);bar('Back');print('box still ticked',pre().is_checked());pre().click();go()
+    pre().click();go();print('box leaves the conditions empty',cond(),'| no text',g.locator('#text-a3 .endorsement:not(.signature)').count()==0);bar('Back');print('box still ticked',pre().is_checked());pre().click();go()
     tick=lambda k:g.locator(f'#endorse-view [data-id="a3:{k}"]').click()
-    tick(0);tick(1);bar('Back');print('two of three: box empty',not pre().is_checked());go();tick(2);print('text shown',g.locator('#text-a3 .endorsement').count()==1);bar('Back');print('all three: box ticked',pre().is_checked(),'(b)' not in found())
+    tick(0);tick(1);bar('Back');print('two of three: box empty',not pre().is_checked());go();tick(2);print('text shown',g.locator('#text-a3 .endorsement:not(.signature)').count()==1);bar('Back');print('all three: box ticked',pre().is_checked(),'(b)' not in found())
     go();tick(1);bar('Back');print('one less: box empty',not pre().is_checked());go();print('the others stay',cond());tick(1);bar('Clear');bar('Back');print('Clear at the endorsement clears the box',not pre().is_checked())
     go();[tick(k) for k in range(3)];bar('Back');bar('Clear');print('Clear in the list: box empty',not pre().is_checked());go();print('and the conditions',cond());bar('Back')
     g.locator('#requirements-view [data-do=seen][data-id=solo]').click();g.locator('#nav-endorse').click();g.locator('[data-do=stage][data-id=first]').click();g.locator('[data-date=solo]').fill('2026-01-01');g.locator('#endorse-view [data-id="first-solo:a6"]').click()
-    print('no date before the conditions',g.locator('#text-a6 [type=date]').count()==0);[g.locator(f'#endorse-view [data-id="a6:{k}"]').click() for k in range(3)]
-    date=g.locator('#text-a6 [type=date]');line=lambda:g.locator('#text-a6 .field:has([type=date]) + .note').inner_text();print('date from the checklist',date.input_value(),line());d=g.evaluate("new Date(Date.now()-864e5).toISOString().slice(0,10)")
-    date.fill(d);print('new date',d,line(),'| text still shown',g.locator('#text-a6 .endorsement').count()==1,'| fits',fits());shot('d1')
+    print('no date before the conditions',g.locator('#text-a6 [data-date]').count()==0);[g.locator(f'#endorse-view [data-id="a6:{k}"]').click() for k in range(3)]
+    date=g.locator('#text-a6 [data-date]');line=lambda:g.locator('#text-a6 .field:has([data-date]) + .note').inner_text();print('date from the checklist',date.input_value(),line());d=g.evaluate("new Date(Date.now()-864e5).toISOString().slice(0,10)")
+    date.fill(d);print('new date',d,line(),'| text still shown',g.locator('#text-a6 .endorsement:not(.signature)').count()==1,'| fits',fits());shot('d1')
     date.fill('');print('no date',line());date.fill(d);bar('Back');print('same date in the checklist',g.locator('#checklist [data-date=solo]').input_value()==d)
     bar('Clear')
+    # Every endorsement has its own date of signing, shown in its signature line.
+    names=g.locator('#endorse-view .chip[data-do=endorse]').all_inner_texts();bad=[];seen=0;narrow=True
+    for name in names:
+        g.locator('#endorse-view .chip[data-do=endorse]',has=g.get_by_text(name,exact=True)).or_(g.locator('#endorse-view .chip[data-do=endorse]').filter(has_text=name)).first.click()
+        for box_ in g.locator('#endorse-view [data-do=endorseConfirm]').all(): box_.set_checked(True)
+        for card in g.locator('#endorse-view [id^=text-]').all():
+            field=card.locator('[data-sign]') if card.locator('[data-sign]').count() else card.locator('[data-date]')
+            before=card.locator('.signature').inner_text();field.fill(d);after=card.locator('.signature').inner_text();seen+=1
+            if 'date' not in before[:9] or d[:4] not in after or field.count()!=1: bad.append(name)
+        narrow=narrow and fits()
+        if name=='First solo': shot('s1')
+        if 'Class B' in name: shot('s2')
+        bar('Clear')
+        if g.locator('#endorse-view .signature').count(): bad.append('clear '+name)
+        bar('Back')
+    print('dated',seen,'endorsements in',len(names),'situations | wrong',bad,'| fits',narrow)
+    g.locator('#endorse-view .chip[data-do=endorse]',has_text='First solo').click();[g.locator(f'#endorse-view [data-id="a6:{k}"]').click() for k in range(3)]
+    g.locator('#text-a6 [data-date]').fill(d);g.locator('#text-a6 [data-sign]').fill('2026-01-02');print('signed before the training',g.locator('#text-a6 .field:has([data-sign]) + .draft').inner_text());bar('Clear');bar('Back')
     for name,ids in (('Next 90 days','a7'),('Solo at night','a5'),('Practical test','a1')):
         g.locator('#endorse-view .chip[data-do=endorse]',has_text=name).first.click()
         for k in range(g.locator(f'[data-id^="{ids}:"]').count()): g.locator(f'[data-id="{ids}:{k}"]').click()
-        g.locator(f'#text-{ids} [type=date]').fill(d);print(ids,g.locator(f'#text-{ids} .field:has([type=date]) + .note').inner_text(),fits());bar('Clear');print('  cleared',g.locator('#endorse-view [type=date]').count()==0);bar('Back')
+        g.locator(f'#text-{ids} [data-date]').fill(d);print(ids,g.locator(f'#text-{ids} .field:has([data-date]) + .note').inner_text(),fits());bar('Clear');print('  cleared',g.locator('#endorse-view [type=date]').count()==0);bar('Back')
     b.close()
 print('errors',errs)

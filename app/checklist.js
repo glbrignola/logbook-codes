@@ -4,6 +4,7 @@ import { allConfirmed } from './endorsements.js';
 import { addDays, showDate } from './sources.js';
 
 // `ids`: the endorsements that count. `open`: the situation with the text. `date`: what to fill in to see until when it is valid.
+// `signed`: that date is the date of signing itself.
 export const CHECK_ITEMS = {
   citizenship: { title: 'U.S. citizenship', ids: ['a14'], open: 'citizenship', note: 'Or a copy of the document is on file. For other nationalities the TSA has other rules.' },
   pretest: { title: 'Pre-solo knowledge test', ids: ['a3'], open: 'first-solo', note: 'For this make and model.' },
@@ -14,8 +15,8 @@ export const CHECK_ITEMS = {
   xc: { title: 'Solo cross-country, general', ids: ['a9'], open: 'solo-xc', note: 'For this category, make and model.' },
   xcflight: { title: 'Solo cross-country, each flight', ids: ['a10'], open: 'solo-xc-flight', note: 'A new one for every flight.' },
   repeat: { title: 'Repeated flights within 50 NM', ids: ['a11'], open: 'solo-50', note: 'Replaces the one for each flight on that route.' },
-  classb: { title: 'Class B airspace', ids: ['a12'], open: 'class-b', note: 'Only to fly solo in that airspace.', date: 'Date of the endorsement' },
-  classbairport: { title: 'Airport in Class B airspace', ids: ['a13'], open: 'class-b-airport', note: 'Only to use that airport solo.', date: 'Date of the endorsement' },
+  classb: { title: 'Class B airspace', ids: ['a12'], open: 'class-b', note: 'Only to fly solo in that airspace.', date: 'Date of the endorsement', signed: true },
+  classbairport: { title: 'Airport in Class B airspace', ids: ['a13'], open: 'class-b-airport', note: 'Only to use that airport solo.', date: 'Date of the endorsement', signed: true },
   highperf: { title: 'High-performance airplane', ids: ['a73'], open: 'high-performance', note: 'Only with an engine of more than 200 horsepower. One time.' },
   complex: { title: 'Complex airplane', ids: ['a72'], open: 'complex', note: 'Only with retractable gear, flaps and a controllable pitch propeller. One time.' },
   tailwheel: { title: 'Tailwheel airplane', ids: ['a75'], open: 'tailwheel', note: 'Only in a tailwheel airplane. One time.' },
@@ -63,6 +64,12 @@ export function dateStatus(id, date, today) {
   const last = lastDay(id, date);
   const what = CHECK_ITEMS[id].months ? 'Apply for the test' : 'Valid for flights';
   return last < today ? { ok: false, text: `Too old since ${showDate(last)}.` } : { ok: true, text: `${what} through ${showDate(last)}.` };
+}
+
+// What is wrong with the date of signing. An endorsement cannot be older than the training or the review it certifies.
+export function signProblem(date, training, today) {
+  if (date && date > today) return 'This date is in the future.';
+  return date && training && date < training ? 'This date is before the date above.' : '';
 }
 
 // `found`: { solo: { date: '2026-12-01' } } for what was seen in the logbook. Gives what is still missing or too old.

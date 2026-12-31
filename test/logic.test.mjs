@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { buildResult, mainGroups, searchActivities } from '../app/logic.js';
 import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, trainingsFor } from '../app/programs.js';
 import { ENDORSEMENTS, ENDORSEMENT_GROUPS, allConfirmed, conditionsOf, fieldsOf, searchEndorsements, textParts } from '../app/endorsements.js';
-import { CHECK_ITEMS, STAGES, dateStatus, followConditions, isCertified, itemOf, lastDay, stillNeeded } from '../app/checklist.js';
+import { CHECK_ITEMS, STAGES, dateStatus, followConditions, isCertified, itemOf, lastDay, signProblem, stillNeeded } from '../app/checklist.js';
 import { SOURCES, handCheckDue, questionsFor, readChanges, showDate } from '../app/sources.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from '../app/additional.js';
 import { LISTS, allItems, findList, foundKeys, hoursLeft, isFound, itemCode, itemKey, listItems, missingIn, readHours } from '../app/requirements.js';
@@ -671,4 +671,11 @@ test('every endorsement that expires asks for a date', () => {
   // The flight review has a date of its own, which is part of its text.
   assert.deepEqual([...dated].sort(), expires.filter(id => id !== 'a69').sort());
   assert.deepEqual([...dated].sort(), ['a1', 'a12', 'a13', 'a5', 'a6', 'a7']);
+});
+
+test('the date of signing: not in the future and not before the training', () => {
+  const problem = (date, training) => Boolean(signProblem(date, training, '2026-12-31'));
+  assert.ok(!problem('', '') && !problem('', '2026-12-30') && !problem('2026-12-31') && !problem('2026-12-30', '2026-12-30'));
+  assert.ok(problem('2027-01-01', '') && problem('2026-12-29', '2026-12-30'));
+  assert.deepEqual(Object.values(CHECK_ITEMS).filter(i => i.signed).flatMap(i => i.ids), ['a12', 'a13']);
 });

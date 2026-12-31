@@ -5,7 +5,7 @@ import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, train
 import {
   ENDORSEMENTS, ENDORSEMENT_GROUPS, ENDORSEMENTS_SOURCE, allConfirmed, conditionsOf, fieldKey, fieldsOf, findSituation, labelOf, searchEndorsements, textParts,
 } from './endorsements.js';
-import { CHECK_ITEMS, STAGES, dateStatus, followConditions, itemOf, stillNeeded } from './checklist.js';
+import { CHECK_ITEMS, STAGES, dateStatus, followConditions, itemOf, signProblem, stillNeeded } from './checklist.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from './additional.js';
 import { LISTS, allItems, findList, foundKeys, hoursLeft, isFound, itemKey, listItems, missingIn, readHours } from './requirements.js';
 import { SOURCES, SOURCES_KEY, dayOf, handCheckDue, questionsFor, readChanges, showDate } from './sources.js';
@@ -35,6 +35,8 @@ let typedHours = {};
 // Additional training: what was done in earlier lessons, and the date of the flight review. About one pilot, so never saved.
 let earlier = [];
 let reviewDate = '';
+// The date of signing per endorsement, not saved either.
+let signDates = {};
 // Which used sections changed, per source. Null until it was checked once.
 let changes = null;
 let changesDay = null;
@@ -223,6 +225,7 @@ function endorsementCard(id, when) {
   const ready = allConfirmed(id, confirmed, aircraftKinds());
   const fields = fieldsOf(id).filter(f => f.key !== 'model');
   const item = isAdditional() ? null : itemOf(id);
+  const trainingDate = id === 'a69' ? reviewDate : seen[item]?.date;
   return `<section class="card ${ready ? '' : 'attention'}" id="text-${id}">
       <h2>${e.title}</h2>
       <p class="note"><b>${e.rule}</b> · ${e.ac} in the circular</p>
@@ -230,23 +233,43 @@ function endorsementCard(id, when) {
       ${conditionsOf(id, aircraftKinds()).map((text, i) => check('endorseConfirm', `${id}:${i}`, confirmed.includes(`${id}:${i}`), text)).join('')}
       ${ready ? `${fields.map(f => (f.key === 'a69.date' ? reviewInput() : fieldInput(f))).join('')}
         ${item && CHECK_ITEMS[item].date ? dateInput(item) : ''}
+        ${datedBySigning(item) ? '' : signInput(id, trainingDate)}
         <p class="endorsement">${endorsementText(id, e.text)}</p>
-        ${e.missing ? `<p class="note draft"><b>Check:</b> ${e.missing.what} You can add:</p><p class="endorsement">${endorsementText(id, e.missing.add)}</p>` : ''}`
+        ${e.missing ? `<p class="note draft"><b>Check:</b> ${e.missing.what} You can add:</p><p class="endorsement">${endorsementText(id, e.missing.add)}</p>` : ''}
+        ${signLine(datedBySigning(item) ? trainingDate : signDates[id])}`
     : '<p class="note">Confirm each condition to see the text.</p>'}
       ${e.valid ? `<p class="note"><b>Valid:</b> ${e.valid}</p>` : ''}
       ${e.record ? `<p class="note"><b>Your own record:</b> ${e.record}</p>` : ''}
     </section>`;
 }
 
-function signCard(title) {
+// Every endorsement is dated and signed. The circular puts the date in this line, so the FAA text itself stays as it is.
+function signLine(date) {
+  const { expires } = state.endorse;
+  const shown = date ? `<span class="filled">${showDate(date)}</span>` : '<span class="blank">date</span>';
+  return `<p class="endorsement signature">/s/ ${shown} <span class="blank">your signature</span> <span class="blank">certificate number</span>CFI ${expires ? 'Exp.' : 'RE'} <span class="blank">${expires ? 'expiration date' : 'recent experience end date'}</span></p>`;
+}
+
+// For Class B the 90 days count from the date of the endorsement itself, so there one date does both.
+const datedBySigning = item => Boolean(item && CHECK_ITEMS[item].signed);
+
+function signInput(id, trainingDate) {
+  const today = dayOf(new Date());
+  const date = signDates[id] || '';
+  const wrong = signProblem(date, trainingDate, today);
+  return `<label class="field">Date of the endorsement
+      <input type="date" data-sign="${id}" data-id="sign-${id}" value="${date}" max="${today}"></label>
+      ${wrong ? `<p class="note draft"><b>${wrong}</b></p>` : ''}`;
+}
+
+function certificateCard() {
   const { expires } = state.endorse;
   return `<section class="card">
-      <h2>${title}</h2>
+      <h2>Your flight instructor certificate</h2>
       <div class="options">
         <button type="button" class="option" data-do="expires" data-id="no" aria-pressed="${!expires}"><span><b>No expiration</b><small>Issued since 1 December 2024</small></span></button>
         <button type="button" class="option" data-do="expires" data-id="yes" aria-pressed="${expires}"><span><b>Expiration date</b><small>Printed on the certificate</small></span></button>
       </div>
-      <p class="endorsement">/s/ <span class="blank">date</span> <span class="blank">your signature</span> <span class="blank">certificate number</span>CFI ${expires ? 'Exp.' : 'RE'} <span class="blank">${expires ? 'expiration date' : 'recent experience end date'}</span></p>
     </section>`;
 }
 
@@ -280,7 +303,7 @@ function renderTraining() {
     ${rest.length ? `<section class="card ${missing.length ? 'attention' : ''}"><h2>${missing.length ? `Before the endorsement, still needed: ${missing.length}` : 'All training is done'}</h2>
       <p class="note">Tick what is already in the logbook from an earlier lesson.</p>
       ${rest.map(i => check('trainedEarlier', i.key, earlier.includes(i.key), i.or ? `${i.text}, ${i.or}` : i.text)).join('')}</section>` : ''}
-    ${missing.length ? '' : `<h2>Endorsement</h2>${model ? fieldInput(model) : ''}${endorsementCard(t.endorsement)}${signCard('Sign the endorsement')}`}
+    ${missing.length ? '' : `<h2>Endorsement</h2>${model ? fieldInput(model) : ''}${endorsementCard(t.endorsement)}${certificateCard()}`}
     ${t.confirmed && e.confirmed ? '' : '<p class="note draft"><b>Not reviewed by an instructor yet.</b></p>'}
     ${endorsementSource()}`;
 }
@@ -299,7 +322,7 @@ function renderEndorse() {
   $('endorse-view').innerHTML = `${list.length === 1 && ENDORSEMENTS[list[0]].title === title ? '' : `<h2>${title}</h2>`}
     ${list.length > 1 ? `<p class="note">${list.length} endorsements go together here.</p>` : ''}
     ${model ? fieldInput(model) : ''}${cards}
-    ${signCard('Sign each endorsement')}
+    ${certificateCard()}
     ${drafts ? '<p class="note draft"><b>Not reviewed by an instructor yet.</b></p>' : ''}
     ${source}`;
 }
@@ -494,11 +517,13 @@ function clearItems(items) {
   for (const item of items) {
     delete seen[item];
     const { ids } = CHECK_ITEMS[item];
+    for (const id of ids) delete signDates[id];
     state.endorse.confirmed = state.endorse.confirmed.filter(key => !ids.includes(key.split(':')[0]));
   }
 }
 
 function clearEndorsements(ids) {
+  for (const id of ids) delete signDates[id];
   const keep = key => key !== 'model' && !ids.some(id => key.startsWith(`${id}:`) || key.startsWith(`${id}.`));
   state.endorse = {
     ...state.endorse,
@@ -516,7 +541,7 @@ function clearTraining(t) {
 }
 
 // Whether Home would erase something. The kind of lesson and the search are not worth a question.
-const hasData = () => Boolean(state.picked.length || state.training.done.length || earlier.length || reviewDate
+const hasData = () => Boolean(state.picked.length || state.training.done.length || earlier.length || reviewDate || Object.values(signDates).some(Boolean)
   || state.endorse.confirmed.length || Object.values(state.endorse.fields).some(Boolean) || Object.keys(seen).length || ticked.length || Object.values(typedHours).some(Boolean) || $('lookup').value.trim());
 
 function clearLesson() {
@@ -543,7 +568,10 @@ const actions = {
   open: () => {
     if (!isBuilt(choice)) return;
     // Complex, for example, is in both trainings: another training starts with nothing confirmed.
-    if (state.program !== choice) state.endorse = { ...state.endorse, confirmed: [] };
+    if (state.program !== choice) {
+      state.endorse = { ...state.endorse, confirmed: [] };
+      signDates = {};
+    }
     state.program = choice;
     view = 'lesson';
     scrollTo(0, 0);
@@ -605,6 +633,7 @@ const actions = {
     state.endorse.expires = endorse.expires;
     earlier = [];
     reviewDate = '';
+    signDates = {};
     seen = {};
     stage = null;
     ticked = [];
@@ -686,6 +715,13 @@ for (const id of ['endorse-view', 'training-view']) $(id).addEventListener('inpu
   });
 });
 
+for (const id of ['endorse-view', 'training-view']) $(id).addEventListener('change', e => {
+  if (!e.target.dataset.sign) return;
+  const restore = keepPlace(e.target);
+  signDates[e.target.dataset.sign] = e.target.value;
+  render();
+  restore();
+});
 $('training-view').addEventListener('change', e => {
   if (!('review' in e.target.dataset)) return;
   const restore = keepPlace(e.target);
