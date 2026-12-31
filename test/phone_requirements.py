@@ -54,22 +54,22 @@ with sync_playwright() as p:
     date.fill(d);print('new date',d,line(),'| text still shown',g.locator('#text-a6 .endorsement:not(.signature)').count()==1,'| fits',fits());shot('d1')
     date.fill('');print('no date',line());date.fill(d);bar('Back');print('same date in the checklist',g.locator('#checklist [data-date=solo]').input_value()==d)
     bar('Clear')
-    # Every endorsement has its own date of signing, shown in its signature line.
-    names=g.locator('#endorse-view .chip[data-do=endorse]').all_inner_texts();bad=[];seen=0;narrow=True
+    # Every endorsement has its own date of signing, shown in its text.
+    names=g.locator('#endorse-view .chip[data-do=endorse]').all_inner_texts();bad=[];texts={};seen=0;narrow=True
     for name in names:
         g.locator('#endorse-view .chip[data-do=endorse]',has=g.get_by_text(name,exact=True)).or_(g.locator('#endorse-view .chip[data-do=endorse]').filter(has_text=name)).first.click()
         for box_ in g.locator('#endorse-view [data-do=endorseConfirm]').all(): box_.set_checked(True)
         for card in g.locator('#endorse-view [id^=text-]').all():
             field=card.locator('[type=date]')
-            before=card.locator('.signature').inner_text();field.fill(d);after=card.locator('.signature').inner_text();seen+=1
-            if 'date' not in before[:9] or d[:4] not in after or field.count()!=1: bad.append(name)
+            text=card.locator('.endorsement').first;before=text.inner_text();field.fill(d);after=text.inner_text();seen+=1;texts[card.get_attribute('id')]=after
+            if after==before or d[:4] not in after or field.count()!=1 or '20' in card.locator('.signature').inner_text(): bad.append(name)
         narrow=narrow and fits()
         if name=='First solo': shot('s1')
         if 'Class B' in name: shot('s2')
         bar('Clear')
         if g.locator('#endorse-view .signature').count(): bad.append('clear '+name)
         bar('Back')
-    print('dated',seen,'endorsements in',len(names),'situations | wrong',bad,'| fits',narrow)
+    print('dated',seen,'endorsements in',len(names),'situations | wrong',bad,'| fits',narrow);[print(k,texts[k].replace('\n',' ').encode('ascii','replace').decode()) for k in ('text-a7','text-a5','text-a10','text-a73','text-a1','text-a12')]
     for name,ids in (('Next 90 days','a7'),('Solo at night','a5'),('Practical test','a1')):
         g.locator('#endorse-view .chip[data-do=endorse]',has_text=name).first.click()
         for k in range(g.locator(f'[data-id^="{ids}:"]').count()): g.locator(f'[data-id="{ids}:{k}"]').click()

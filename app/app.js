@@ -3,9 +3,9 @@ import { VERSION } from './version.js';
 import { lookUp } from './lookup.js';
 import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, trainingsFor } from './programs.js';
 import {
-  ENDORSEMENTS, ENDORSEMENT_GROUPS, ENDORSEMENTS_SOURCE, allConfirmed, conditionsOf, fieldKey, fieldsOf, findSituation, labelOf, searchEndorsements, textParts,
+  ENDORSEMENTS, ENDORSEMENT_GROUPS, ENDORSEMENTS_SOURCE, allConfirmed, conditionsOf, datedText, fieldKey, fieldsOf, findSituation, labelOf, searchEndorsements, textParts,
 } from './endorsements.js';
-import { CHECK_ITEMS, STAGES, dateStatus, followConditions, itemOf, stillNeeded } from './checklist.js';
+import { CHECK_ITEMS, STAGES, dateStatus, followConditions, itemOf, lastDay, stillNeeded } from './checklist.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from './additional.js';
 import { LISTS, allItems, findList, foundKeys, hoursLeft, isFound, itemKey, listItems, missingIn, readHours } from './requirements.js';
 import { SOURCES, SOURCES_KEY, dayOf, handCheckDue, questionsFor, readChanges, showDate } from './sources.js';
@@ -193,7 +193,9 @@ const situationSection = (title, items) => (items.length ? `<section><h2>${title
   <button type="button" class="chip situation" data-do="endorse" data-id="${s.id}">${s.title}</button>`).join('')}</div></section>` : '');
 
 // The FAA text, with what was filled in. What is not filled in stays a blank to write by hand.
-const endorsementText = (id, text) => textParts(text).map(p => {
+// `dates`: { date, end }, for the parts that the app adds.
+const endorsementText = (id, text, dates = {}) => textParts(text).map(p => {
+  if (p.own && dates[p.own]) return `<span class="filled">${showDate(dates[p.own])}</span>`;
   if (p.text || p.fixed) return p.text || p.fixed;
   if (p.blank) return `<span class="blank">${p.blank}</span>`;
   const key = fieldKey(id, p.field);
@@ -228,6 +230,9 @@ function endorsementCard(id, when) {
   // One date per endorsement: the training or review is complete on the day the instructor signs.
   const expires = Boolean(item && CHECK_ITEMS[item].expires);
   const date = id === 'a69' ? reviewDate : expires ? seen[item]?.date : signDates[id];
+  // The prerequisites for the practical test have a deadline for the application; that endorsement itself does not expire.
+  const ends = expires && !CHECK_ITEMS[item].months;
+  const dates = { date, end: ends && date ? lastDay(item, date) : '' };
   return `<section class="card ${ready ? '' : 'attention'}" id="text-${id}">
       <h2>${e.title}</h2>
       <p class="note"><b>${e.rule}</b> · ${e.ac} in the circular</p>
@@ -235,20 +240,20 @@ function endorsementCard(id, when) {
       ${conditionsOf(id, aircraftKinds()).map((text, i) => check('endorseConfirm', `${id}:${i}`, confirmed.includes(`${id}:${i}`), text)).join('')}
       ${ready ? `${fields.map(f => (f.key === 'a69.date' ? reviewInput() : fieldInput(f))).join('')}
         ${expires ? dateInput(item) : ''}${expires || id === 'a69' ? '' : signInput(id)}
-        <p class="endorsement">${endorsementText(id, e.text)}</p>
+        <p class="endorsement">${endorsementText(id, datedText(id, ends), dates)}</p>
+        ${id === 'a69' ? '' : `<p class="note">Not in the FAA text: the date after the name${ends ? ', and the last sentence' : ''}.</p>`}
         ${e.missing ? `<p class="note draft"><b>Check:</b> ${e.missing.what} You can add:</p><p class="endorsement">${endorsementText(id, e.missing.add)}</p>` : ''}
-        ${signLine(date)}`
+        ${signLine()}`
     : '<p class="note">Confirm each condition to see the text.</p>'}
       ${e.valid ? `<p class="note"><b>Valid:</b> ${e.valid}</p>` : ''}
       ${e.record ? `<p class="note"><b>Your own record:</b> ${e.record}</p>` : ''}
     </section>`;
 }
 
-// Every endorsement is dated and signed. The circular puts the date in this line, so the FAA text itself stays as it is.
-function signLine(date) {
+// The circular also has the date in this line. Here it is in the text.
+function signLine() {
   const { expires } = state.endorse;
-  const shown = date ? `<span class="filled">${showDate(date)}</span>` : '<span class="blank">date</span>';
-  return `<p class="endorsement signature">/s/ ${shown} <span class="blank">your signature</span> <span class="blank">certificate number</span>CFI ${expires ? 'Exp.' : 'RE'} <span class="blank">${expires ? 'expiration date' : 'recent experience end date'}</span></p>`;
+  return `<p class="endorsement signature">/s/ <span class="blank">your signature</span> <span class="blank">certificate number</span>CFI ${expires ? 'Exp.' : 'RE'} <span class="blank">${expires ? 'expiration date' : 'recent experience end date'}</span></p>`;
 }
 
 function signInput(id) {

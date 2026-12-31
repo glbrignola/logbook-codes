@@ -26,6 +26,9 @@ export const PLACEHOLDERS = {
   '[List any applicable conditions or limitations.]': { field: 'limits', label: 'Conditions or limitations, if any' },
   '[type of document presented, such as a U.S. birth certificate or U.S. passport, and the relevant control or sequential number on the document, if any]':
     { blank: 'type and number of the document' },
+  // Not from the FAA: see datedText.
+  '[signed on]': { own: 'date', blank: 'date' },
+  '[end date]': { own: 'end', blank: 'expiration date' },
 };
 
 const SOLO_RECORD = 'Record the student\'s name and the date of this endorsement. Keep it for 3 years (61.189).';
@@ -216,6 +219,16 @@ export const findSituation = id => situations.find(s => s.id === id);
 // Cuts a text into plain parts and placeholders.
 export const textParts = text => text.split(/(\[[^\]]+\])/).filter(Boolean)
   .map(part => (part.startsWith('[') ? { placeholder: part, ...PLACEHOLDERS[part] } : { text: part }));
+
+// The FAA text with the date after the student's name, or after the certificate number that follows it, and at the end the day
+// it expires. The flight review already has its date in the FAA text.
+export function datedText(id, expires) {
+  const { text } = ENDORSEMENTS[id];
+  if (id === 'a69') return text;
+  const dated = text.replace(/\[First name, MI, Last name\](, \[grade of pilot certificate\], \[certificate number\])?(,?)(.)/,
+    (_, more = '', comma, next) => `[First name, MI, Last name]${more}${next === '.' ? ' on [signed on].' : `, on [signed on],${next}`}`);
+  return expires ? `${dated} This endorsement expires on [end date].` : dated;
+}
 
 // The aircraft is the same for every endorsement; the other fields belong to one endorsement.
 export const fieldKey = (id, field) => (field === 'model' ? 'model' : `${id}.${field}`);

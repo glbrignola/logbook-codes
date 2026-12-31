@@ -82,7 +82,7 @@ Update button when they differ.
     and (j)). Single-engine land and sea
     share 61.109(a) and 61.129(a); multiengine is (b), helicopter (c), gyroplane (d).
 16. Endorsements have their own screen, separate from the logbook line, chosen by situation. The text is the FAA sample, word
-    for word; where the regulation asks for more (A.5, A.10), a note and an extra sentence stand below it. The text appears
+    for word, with the dates of 29 added; where the regulation asks for more (A.5, A.10), a note and an extra sentence stand below it. The text appears
     when every condition is confirmed; they stay until Clear, Home, another training or a new start of the app. Clear
     empties every field, also the aircraft.
 17. Student name, document number and signature are always blank lines in an endorsement, never a field.
@@ -133,9 +133,10 @@ Update button when they differ.
     condition is confirmed, the box is ticked; when one is taken away again, that box is empty, unless it was ticked by
     hand. Clear empties both. Additional training is not linked, and
     neither are the lesson ticks: a lesson is not the whole training.
-29. Every endorsement has one date, "Date of the endorsement", asked when its conditions are confirmed and never saved. It
-    stands in the signature line directly below the text, where the circular has it (`/s/ [date]`), so the FAA text stays
-    word for word. The flight review uses the date of the review.
+29. Every endorsement has one date, "Date of the endorsement", asked when its conditions are confirmed and never saved. The
+    user decided to put it in the text: "on 31 Dec 2026" after the name, and at the end "This endorsement expires on ..."
+    (A.5, A.6, A.7, A.12, A.13), so not in the signature line. `datedText` adds this; `text` stays the FAA text word for word,
+    and a line below says what is not from the FAA. The flight review has only the date of the review, from the FAA text.
 30. The endorsements that expire (A.1, A.5, A.6, A.7, A.12, A.13; `expires` in `CHECK_ITEMS`) show with that date until when
     they are valid; the checklist shares it. For solo and the practical test the regulation counts from the training. No
     separate training date, decided by the user: the endorsement is given on the day the training is complete.

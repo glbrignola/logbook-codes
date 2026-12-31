@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { buildResult, mainGroups, searchActivities } from '../app/logic.js';
 import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, trainingsFor } from '../app/programs.js';
-import { ENDORSEMENTS, ENDORSEMENT_GROUPS, allConfirmed, conditionsOf, fieldsOf, searchEndorsements, textParts } from '../app/endorsements.js';
+import { ENDORSEMENTS, ENDORSEMENT_GROUPS, allConfirmed, conditionsOf, datedText, fieldsOf, searchEndorsements, textParts } from '../app/endorsements.js';
 import { CHECK_ITEMS, STAGES, dateStatus, followConditions, isCertified, itemOf, lastDay, stillNeeded } from '../app/checklist.js';
 import { SOURCES, handCheckDue, questionsFor, readChanges, showDate } from '../app/sources.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from '../app/additional.js';
@@ -671,4 +671,20 @@ test('every endorsement that expires asks for a date', () => {
   // The flight review has a date of its own, which is part of its text.
   assert.deepEqual([...dated].sort(), expires.filter(id => id !== 'a69').sort());
   assert.deepEqual([...dated].sort(), ['a1', 'a12', 'a13', 'a5', 'a6', 'a7']);
+});
+
+test('endorsements: the date after the name, and the day it expires at the end', () => {
+  const name = '[First name, MI, Last name]';
+  assert.equal(datedText('a7', true), `I certify that ${name}, on [signed on], has received the required training to qualify for solo flying. I have determined that they meet the applicable requirements of 14 CFR § 61.87(p) and are proficient to make solo flights in [M/M]. This endorsement expires on [end date].`);
+  assert.ok(datedText('a72').startsWith(`I certify that ${name}, [grade of pilot certificate], [certificate number], on [signed on], has received`));
+  assert.ok(datedText('a10').startsWith(`I have reviewed the cross-country planning of ${name} on [signed on]. I find`));
+  assert.equal(datedText('a69'), ENDORSEMENTS.a69.text);
+  // Without what the app adds, every text is still the FAA text.
+  for (const [id, e] of Object.entries(ENDORSEMENTS)) {
+    if (id === 'a69') continue;
+    const text = datedText(id, true);
+    assert.equal(text.split('[signed on]').length, 2, id);
+    const plain = text.replace(' This endorsement expires on [end date].', '').replace(/, on \[signed on\],| on \[signed on\](?=\.)/, '');
+    assert.equal(plain, e.text.replace('[certificate number],', '[certificate number]'), id);
+  }
 });
