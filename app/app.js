@@ -7,6 +7,7 @@ import {
 } from './endorsements.js';
 import { CHECK_ITEMS, STAGES, dateStatus, followConditions, itemOf, lastDay, stillNeeded } from './checklist.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from './additional.js';
+import { ACS_POINTS } from './acs.js';
 import { LISTS, allItems, findList, foundKeys, hoursLeft, isFound, itemKey, listItems, listRef, missingIn, readHours } from './requirements.js';
 import { SOURCES, SOURCES_KEY, dayOf, handCheckDue, questionsFor, readChanges, showDate } from './sources.js';
 import { FAMILY_KEYS, buildResult, mainGroups, searchActivities } from './logic.js';
@@ -30,6 +31,8 @@ let stage = null;
 let seen = {};
 // The Training checklist is about one student too: the open list, what was ticked and the hours that were typed.
 let openList = null;
+// The ACS tasks of which the points are shown.
+let openTasks = [];
 let ticked = [];
 let typedHours = {};
 // Additional training: what was done in earlier lessons, and the date of the flight review. About one pilot, so never saved.
@@ -379,6 +382,13 @@ const summaryText = l => {
   return missing.length ? `<h2>Still missing: ${missing.length}</h2><p>${missing.map(i => (i.key ? i.text : `<span class="whole">${i.code.replace('PA.', '')}</span>`)).join(' · ')}</p>` : '<h2>Everything found</h2>';
 };
 
+// The knowledge, risk management and skills of an ACS task. A point with a letter belongs to the one above it.
+const taskPoints = code => {
+  const t = ACS_POINTS[code];
+  const part = (letter, title) => `<h3>${title}</h3>${t[letter].length ? `<ul>${t[letter].map(([number, text]) => `<li${/[a-z]$/.test(number) ? ' class="sub"' : ''}><b>${letter}${number}</b><span>${text || '<i>The words of this point were not clear in our copy. Read it in the ACS of the FAA.</i>'}</span></li>`).join('')}</ul>` : '<p class="note">The ACS has none for this task.</p>'}`;
+  return `<div class="points" id="points-${code}">${t.note ? `<p class="note">${t.note}</p>` : ''}${part('K', 'Knowledge')}${part('R', 'Risk management')}${part('S', 'Skills')}</div>`;
+};
+
 function renderRequirements() {
   const l = findList(openList);
   if (!l) {
@@ -404,6 +414,11 @@ function renderRequirements() {
     if (i.same) {
       const status = CHECK_ITEMS[i.same].expires && seen[i.same]?.date ? dateStatus(i.same, seen[i.same].date, dayOf(new Date())).text : '';
       return `<div class="item">${check('seen', i.same, Boolean(seen[i.same]), text + (status ? `<small><b>${status}</b></small>` : ''))}${textButton(i.same, i.open)}</div>`;
+    }
+    if (ACS_POINTS[i.code]) {
+      const open = openTasks.includes(i.code);
+      return `<div class="task"><label class="check"><input type="checkbox" data-do="found" data-id="${key}" aria-label="${i.code} ${i.text}" ${ticked.includes(key) ? 'checked' : ''}></label>
+        <button type="button" data-do="points" data-id="${i.code}" aria-expanded="${open}" aria-controls="points-${i.code}"><span>${text}</span></button></div>${open ? taskPoints(i.code) : ''}`;
     }
     return check('found', key, ticked.includes(key), text);
   };
@@ -594,6 +609,7 @@ const actions = {
     scrollTo(0, 0);
   },
   found: id => { ticked = ticked.includes(id) ? ticked.filter(k => k !== id) : [...ticked, id]; },
+  points: id => { openTasks = openTasks.includes(id) ? openTasks.filter(t => t !== id) : [...openTasks, id]; },
   openText: id => {
     const [place, own] = id.split(':');
     const from = { view, list: openList, top: scrollY };
@@ -639,6 +655,7 @@ const actions = {
     seen = {};
     stage = null;
     ticked = [];
+    openTasks = [];
     typedHours = {};
     $('search').value = '';
     $('lookup').value = '';

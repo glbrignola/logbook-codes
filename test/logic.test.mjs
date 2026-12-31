@@ -8,6 +8,7 @@ import { CHECK_ITEMS, STAGES, dateStatus, followConditions, isCertified, itemOf,
 import { SOURCES, handCheckDue, questionsFor, readChanges, showDate } from '../app/sources.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from '../app/additional.js';
 import { LISTS, allItems, findList, foundKeys, hoursLeft, isFound, itemCode, itemKey, listItems, missingIn, readHours } from '../app/requirements.js';
+import { ACS_POINTS } from '../app/acs.js';
 import { lookUp } from '../app/lookup.js';
 import { PARTS, answerOf, doneIn, mark, nextOpen, report } from '../app/review.js';
 import { FAMILIES, GROUND, FLIGHT, SOLO, ACS, SITUATIONS, CHECKED } from '../app/data.js';
@@ -707,4 +708,33 @@ test('training checklist: the ACS list has every task for single-engine land, as
   // Every task that the lesson page uses is in the list.
   const codes = list.map(i => i.code);
   for (const code of Object.keys(ACS)) assert.ok(codes.includes(code.split('.').slice(0, 3).join('.')), code);
+});
+
+const pointsOf = code => ['K', 'R', 'S'].flatMap(l => ACS_POINTS[code][l].map(([n, text]) => ({ code: `${code}.${l}${n}`, text })));
+const allPoints = Object.keys(ACS_POINTS).flatMap(pointsOf);
+
+test('ACS points: every task has them, in order, without seaplane and archived points', () => {
+  assert.deepEqual(Object.keys(ACS_POINTS), listItems(findList('acs')).map(i => i.code));
+  assert.equal(new Set(allPoints.map(p => p.code)).size, allPoints.length);
+  for (const [code, t] of Object.entries(ACS_POINTS)) {
+    assert.ok(t.K.length && t.R.length, code);
+    // Two tasks have no skills in the ACS.
+    assert.equal(!t.S.length, ['PA.VII.D', 'PA.XI.A'].includes(code), code);
+    for (const l of ['K', 'R', 'S']) {
+      const order = t[l].map(([n]) => parseInt(n, 10) * 1000 + (n.match(/[a-z]/)?.[0].charCodeAt(0) || 0));
+      assert.deepEqual(order, [...order].sort((a, b) => a - b), code + l);
+    }
+  }
+  for (const p of allPoints) if (p.text !== null) assert.ok(/^[A-Z]/.test(p.text) && !/Archived|PA\.|[#\\<>]|\.\.|\(ASES, AMES\)\.?$/.test(p.text.replace('(ASEL, AMEL) or takeoff path (ASES, AMES).', '')), p.code + p.text);
+  assert.deepEqual(allPoints.filter(p => p.text === null).map(p => p.code), ['PA.I.F.K1', 'PA.I.F.K2', 'PA.I.G.K2', 'PA.II.D.K1', 'PA.VIII.C.S1']);
+  // Every code of the lesson page exists.
+  for (const code of Object.keys(ACS).filter(c => c.split('.').length > 3)) assert.ok(allPoints.some(p => p.code === code), code);
+});
+
+test('ACS points: the words are those of the ACS', { skip: !existsSync(acsText) }, () => {
+  const plain = text => text.toLowerCase().replace(/pa\.[ivx]+\.[a-z]\.[krs]\d+[a-z]?(?=\s)/g, '').replace(/[^a-z0-9±°+]/g, '');
+  const source = plain(readFileSync(acsText, 'latin1').replace(/^\s*\d+\s*$/gm, ''));
+  const missing = allPoints.filter(p => p.text && !source.includes(plain(p.text))).map(p => p.code);
+  // A stray character of the reprint stands in the middle of this one.
+  assert.deepEqual(missing, ['PA.VII.A.S5']);
 });

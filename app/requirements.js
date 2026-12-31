@@ -115,9 +115,9 @@ export const LISTS = [
   },
   {
     id: 'acs', ref: 'FAA-S-ACS-6C', source: `ACS: ${CHECKED.acs}.`, title: 'Airman Certification Standards',
-    help: 'The tasks of the practical test, for single-engine land. Tick what the student was trained in, up to the standard.',
+    help: 'The tasks of the practical test, for single-engine land. Tick what the student was trained in, up to the standard. Tap the name of a task to see its points.',
     groups: ACS_AREAS,
-    also: ['Every task has its own knowledge, risk management and skills. Read those, with the limits for altitude, heading and airspeed, in the ACS itself.', 'Tasks only for seaplanes or multiengine airplanes are left out, so some letters and area X are missing.'],
+    also: ['The ACS itself has more, such as the references of every task and the rules for the test.', 'Tasks only for seaplanes or multiengine airplanes are left out, so some letters and area X are missing.'],
   },
 ];
 

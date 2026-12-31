@@ -129,3 +129,15 @@ dialog .buttons { margin-top: 16px; }
 .hours [data-left] { font-weight: 700; color: var(--text); }
 .whole { white-space: nowrap; }
 [id^=text-] { scroll-margin-top: 8px; }
+.task { display: flex; align-items: flex-start; }
+.task .check { flex: none; padding-right: 14px; }
+.task button { flex: 1; min-width: 0; display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.task button::after { content: ''; flex: none; width: 9px; height: 9px; margin: 5px 4px 0; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.task button[aria-expanded=true]::after { transform: rotate(225deg); margin-top: 10px; }
+.points { border-left: 3px solid var(--line); margin: 0 0 14px; padding-left: 12px; font-size: 15px; }
+.points h3 { font-size: 15px; margin: 12px 0 4px; }
+.points ul { list-style: none; margin: 0; padding: 0; }
+.points li { display: flex; gap: 8px; padding: 4px 0; }
+.points li b { flex: none; min-width: 34px; }
+.points li span { min-width: 0; overflow-wrap: anywhere; }
+.points .sub { padding-left: 16px; }

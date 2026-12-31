@@ -12,6 +12,7 @@ The app stores no student data; only the current ticks and the details of the fl
 - `app/checklist.js`: which endorsements a student should have at each stage, and until when they are valid
 - `app/additional.js`: Additional training: what each one asks for, with codes, exceptions and its endorsement
 - `app/requirements.js`: the Training checklist: 61.103, 61.105, 61.87, 61.93, 61.107, 61.109 and the ACS tasks as lists to tick
+- `app/acs.js`: the knowledge, risk management and skills of every ACS task
 - `app/sources.js`: the documents and versions behind the app, and the check for changes
 - `app/logic.js`: builds the logbook line; no screen code
 - `app/lookup.js`: the reverse, from pasted codes to the topics that go with them
@@ -140,6 +141,8 @@ Update button when they differ.
 30. The endorsements that expire (A.1, A.5, A.6, A.7, A.12, A.13; `expires` in `CHECK_ITEMS`) show with that date until when
     they are valid; the checklist shares it. For solo and the practical test the regulation counts from the training. No
     separate training date, decided by the user: the endorsement is given on the day the training is complete.
+31. In the ACS list the box ticks a task; its name shows the points of the ACS (`acs.js`), only to read. Five points are
+    `null`, because the reprint has clearly wrong words there: the app says so instead of guessing. The FAA PDF settles them.
 
 ## Sources
 
