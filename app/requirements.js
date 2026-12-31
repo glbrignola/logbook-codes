@@ -1,11 +1,36 @@
 // The Training checklist: what Part 61 asks for the Private Pilot certificate, airplane, single-engine land, as lists to
 // tick from the student's logbook. Nothing of it is saved. Part 61 wording: see CHECKED in data.js.
 // Draft: not reviewed by an instructor yet. Add `confirmed: true` to a list after the review.
-import { FAMILIES } from './data.js';
+import { CHECKED, FAMILIES } from './data.js';
 
 const items = (family, prefix, notes = {}) => Object.entries(FAMILIES[family].items)
   .map(([item, text]) => ({ code: `${prefix}(${item})`, text, note: notes[item] }));
 
+// The tasks of the ACS for airplane, single-engine land. Tasks only for seaplanes or multiengine are left out, so letters are
+// missing. A test compares this with the text of the ACS.
+const area = (number, title, tasks) => ({
+  title: `${number}. ${title}`,
+  items: Object.entries(tasks).map(([letter, task]) => {
+    const [text, note] = [task].flat();
+    return { code: `PA.${number}.${letter}`, text, note };
+  }),
+});
+
+const ACS_AREAS = [
+  area('I', 'Preflight preparation', { A: 'Pilot qualifications', B: 'Airworthiness requirements', C: 'Weather information', D: 'Cross-country flight planning', E: 'National Airspace System', F: 'Performance and limitations', G: 'Operation of systems', H: 'Human factors' }),
+  area('II', 'Preflight procedures', { A: 'Preflight assessment', B: 'Flight deck management', C: 'Engine starting', D: 'Taxiing', F: 'Before takeoff check' }),
+  area('III', 'Airport operations', { A: 'Communications, light signals, and runway lighting systems', B: 'Traffic patterns' }),
+  area('IV', 'Takeoffs, landings, and go-arounds', { A: 'Normal takeoff and climb', B: 'Normal approach and landing', C: 'Soft-field takeoff and climb', D: 'Soft-field approach and landing', E: 'Short-field takeoff and maximum performance climb', F: 'Short-field approach and landing', M: 'Forward slip to a landing', N: 'Go-around/rejected landing' }),
+  area('V', 'Performance maneuvers and ground reference maneuvers', { A: 'Steep turns', B: ['Ground reference maneuvers', 'On the test, at least one of them is chosen.'] }),
+  area('VI', 'Navigation', { A: 'Pilotage and dead reckoning', B: 'Navigation systems and radar services', C: 'Diversion', D: 'Lost procedures' }),
+  area('VII', 'Slow flight and stalls', { A: 'Maneuvering during slow flight', B: 'Power-off stalls', C: 'Power-on stalls', D: 'Spin awareness' }),
+  area('VIII', 'Basic instrument maneuvers', { A: 'Straight-and-level flight', B: 'Constant airspeed climbs', C: 'Constant airspeed descents', D: 'Turns to headings', E: 'Recovery from unusual flight attitudes', F: 'Radio communications, navigation systems/facilities, and radar services' }),
+  area('IX', 'Emergency operations', { A: 'Emergency descent', B: 'Emergency approach and landing (simulated)', C: 'Systems and equipment malfunctions', D: 'Emergency equipment and survival gear' }),
+  area('XI', 'Night operations', { A: ['Night operations', 'Exception for Alaska: 61.110.'] }),
+  area('XII', 'Postflight procedures', { A: 'After landing, parking, and securing' }),
+];
+
+// `ref`, `source`: only for a list that is not a section of Part 61.
 // `groups`: what is needed. `optional`: only counts when it applies, so never missing. `hours`: a number of hours to reach.
 // `same`: the same box as this item of the endorsement checklist (CHECK_ITEMS), so both are ticked together; it also gives the
 // endorsement to open. `open`: another situation than usual for its text.
@@ -88,13 +113,20 @@ export const LISTS = [
     ],
     also: ['Cross-country time only counts for flights with a landing more than 50 NM in a straight line from the departure point, 61.1.', 'Up to 2.5 hours in a simulator or training device can count as flight training; 61.109(k) has more exceptions.', 'The hours of (a)(1) to (5) must be in a single-engine airplane.'],
   },
+  {
+    id: 'acs', ref: 'FAA-S-ACS-6C', source: `ACS: ${CHECKED.acs}.`, title: 'Airman Certification Standards',
+    help: 'The tasks of the practical test, for single-engine land. Tick what the student was trained in, up to the standard.',
+    groups: ACS_AREAS,
+    also: ['Every task has its own knowledge, risk management and skills. Read those, with the limits for altitude, heading and airspeed, in the ACS itself.', 'Tasks only for seaplanes or multiengine airplanes are left out, so some letters and area X are missing.'],
+  },
 ];
 
 export const findList = id => LISTS.find(l => l.id === id);
 export const listItems = l => l.groups.flatMap(g => g.items);
 export const allItems = l => [...listItems(l), ...(l.optional?.items || [])];
 export const itemKey = (l, i) => `${l.id}:${i.key || i.code}`;
-export const itemCode = (l, i) => l.id + i.code;
+export const listRef = l => l.ref || l.id;
+export const itemCode = (l, i) => (l.ref ? i.code : l.id + i.code);
 
 // All found keys: what was ticked here, and what `isSeen` finds in the endorsement checklist.
 export const foundKeys = (ticked, isSeen) => [...ticked, ...LISTS.flatMap(l => allItems(l).filter(i => i.same && isSeen(i.same)).map(i => itemKey(l, i)))];

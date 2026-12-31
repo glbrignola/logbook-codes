@@ -7,7 +7,7 @@ import {
 } from './endorsements.js';
 import { CHECK_ITEMS, STAGES, dateStatus, followConditions, itemOf, lastDay, stillNeeded } from './checklist.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from './additional.js';
-import { LISTS, allItems, findList, foundKeys, hoursLeft, isFound, itemKey, listItems, missingIn, readHours } from './requirements.js';
+import { LISTS, allItems, findList, foundKeys, hoursLeft, isFound, itemKey, listItems, listRef, missingIn, readHours } from './requirements.js';
 import { SOURCES, SOURCES_KEY, dayOf, handCheckDue, questionsFor, readChanges, showDate } from './sources.js';
 import { FAMILY_KEYS, buildResult, mainGroups, searchActivities } from './logic.js';
 
@@ -376,7 +376,7 @@ const leftText = (l, i) => {
 };
 const summaryText = l => {
   const missing = missingIn(l, foundNow(), typedHours);
-  return missing.length ? `<h2>Still missing: ${missing.length}</h2><p>${missing.map(i => (i.key ? i.text : `<span class="whole">${i.code}</span>`)).join(' · ')}</p>` : '<h2>Everything found</h2>';
+  return missing.length ? `<h2>Still missing: ${missing.length}</h2><p>${missing.map(i => (i.key ? i.text : `<span class="whole">${i.code.replace('PA.', '')}</span>`)).join(' · ')}</p>` : '<h2>Everything found</h2>';
 };
 
 function renderRequirements() {
@@ -386,7 +386,7 @@ function renderRequirements() {
       <p class="note">Take the student's logbook, choose a list, and tick what you find. The app shows what is missing.</p>
       <div class="options rows">${LISTS.map(x => {
     const missing = missingIn(x, foundNow(), typedHours).length;
-    return `<button type="button" class="option" data-do="list" data-id="${x.id}"><span><b>${x.title}</b><small>${x.id} · ${missing ? `${listItems(x).length - missing} of ${listItems(x).length} found` : 'everything found'}</small></span></button>`;
+    return `<button type="button" class="option" data-do="list" data-id="${x.id}"><span><b>${x.title}</b><small>${listRef(x)} · ${missing ? `${listItems(x).length - missing} of ${listItems(x).length} found` : 'everything found'}</small></span></button>`;
   }).join('')}</div>
       <p class="note">Nothing in these lists is saved: they are gone when the app closes.</p>`;
     return;
@@ -409,13 +409,13 @@ function renderRequirements() {
   };
   const card = (g, note = '') => `<section class="card"><h2>${g.title}</h2>${note}${g.items.map(row).join('')}</section>`;
   const missing = missingIn(l, foundNow(), typedHours).length;
-  $('requirements-view').innerHTML = `<h2>${l.title}</h2><p class="note"><b>${l.id}</b> · ${l.help}</p>
+  $('requirements-view').innerHTML = `<h2>${l.title}</h2><p class="note"><b>${listRef(l)}</b> · ${l.help}</p>
     <section class="card summary ${missing ? 'attention' : ''}" id="found" role="status">${summaryText(l)}</section>
     ${l.groups.map(g => card(g)).join('')}
     ${l.optional ? card(l.optional, '<p class="note">Not counted above.</p>') : ''}
     ${l.also ? `<section class="card"><h2>Good to know</h2><ul>${l.also.map(x => `<li>${x}</li>`).join('')}</ul></section>` : ''}
     ${l.confirmed ? '' : '<p class="note draft"><b>Not reviewed by an instructor yet.</b></p>'}
-    <p class="note">Part 61 checked ${CHECKED.part61}. Nothing in this list is saved. The instructor decides whether the student is ready.</p>`;
+    <p class="note">${l.source || `Part 61 checked ${CHECKED.part61}.`} Nothing in this list is saved. The instructor decides whether the student is ready.</p>`;
 }
 
 const changedSections = () => Object.values(changes || {}).flat();

@@ -11,7 +11,7 @@ The app stores no student data; only the current ticks and the details of the fl
 - `app/endorsements.js`: the endorsements, their conditions and their search
 - `app/checklist.js`: which endorsements a student should have at each stage, and until when they are valid
 - `app/additional.js`: Additional training: what each one asks for, with codes, exceptions and its endorsement
-- `app/requirements.js`: the Training checklist: 61.103, 61.105, 61.87, 61.93, 61.107 and 61.109 as lists to tick
+- `app/requirements.js`: the Training checklist: 61.103, 61.105, 61.87, 61.93, 61.107, 61.109 and the ACS tasks as lists to tick
 - `app/sources.js`: the documents and versions behind the app, and the check for changes
 - `app/logic.js`: builds the logbook line; no screen code
 - `app/lookup.js`: the reverse, from pasted codes to the topics that go with them
@@ -122,7 +122,7 @@ Update button when they differ.
     there: 3 instructional flights can replace the flight hour in a glider (61.56(b)), and SFAR 73 has its own flight review
     for the Robinson R-22 and R-44. For a helicopter the instructor must confirm that the review is not for those two; their
     endorsements (A.64, A.68) are not in the app.
-27. The Training checklist holds six lists for one moment, such as before the first solo or the checkride: the instructor
+27. The Training checklist holds seven lists, six of Part 61 and the tasks of the ACS, for one moment, such as before the first solo or the checkride: the instructor
     ticks what is in the logbook and sees what is missing. Nothing is saved, not even on the device; a record per student is
     a later option, together with a login. 61.109 asks for the hours and shows what is left. 61.103(g) follows from the
     61.109 list, and repeated flights within 50 NM replace the endorsement for each flight. It never says a student is ready.
@@ -159,13 +159,13 @@ Never add a code from memory: check it against the source and update `CHECKED` i
 - All situations in `data.js` are a draft
 - The stages in `checklist.js` are a draft (`confirmed: true` on a stage after the review)
 - All 22 endorsements and their conditions are a draft (`confirmed: true` in `endorsements.js` after the review)
-- The five trainings in `additional.js` and the six lists in `requirements.js` are a draft
+- The five trainings in `additional.js` and the seven lists in `requirements.js` are a draft
 - Medical topics (hypoxia, disorientation, fitness to fly) give 61.105(b)(12), the closest line; the regulation has none for them
 
 ## Open
 
 - The instructor reviews on https://glbrignola.github.io/logbook-codes/review.html: 22 endorsements, 65 activities, 6 stages,
-  5 additional trainings, 6 training checklists.
+  5 additional trainings, 7 training checklists.
   The situations are not on that page. Process the text he sends back as decision 22 says
 - Next for endorsements: let a lesson point to a matching endorsement, after the instructor has used the screen
 - Additional training could follow for the other airplane classes: the same rules apply

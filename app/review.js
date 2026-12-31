@@ -4,7 +4,7 @@ import { GROUND, FLIGHT, SOLO, ACS } from './data.js';
 import { ENDORSEMENTS, ENDORSEMENT_GROUPS } from './endorsements.js';
 import { CHECK_ITEMS, STAGES } from './checklist.js';
 import { TRAININGS, trainingItems } from './additional.js';
-import { LISTS, itemCode } from './requirements.js';
+import { LISTS, itemCode, listRef } from './requirements.js';
 import { FAMILY_KEYS, describe } from './logic.js';
 
 // A block has a heading and one of: `text`, `list` (sentences), or `codes` (a code with its meaning).
@@ -58,7 +58,7 @@ const stageItem = s => {
 };
 
 const listItem = l => ({
-  id: `list-${l.id}`, title: `${l.id} ${l.title}`, sub: 'Training checklist',
+  id: `list-${l.id}`, title: `${listRef(l)} ${l.title}`, sub: 'Training checklist',
   blocks: filled([
     block('Explanation', { text: l.help }),
     ...[...l.groups, ...(l.optional ? [l.optional] : [])].map(g => block(g.title, {

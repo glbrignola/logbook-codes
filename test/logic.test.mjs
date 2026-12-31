@@ -477,7 +477,7 @@ test('checklist: what is still needed', () => {
 test('sources: every regulation the app cites is watched, and the versions agree', () => {
   const watched = SOURCES.flatMap(s => s.ecfr?.sections || []);
   const cited = [...Object.values(FAMILIES).map(f => f.prefix), ...Object.values(ENDORSEMENTS).map(e => e.rule),
-    ...CATEGORIES.filter(c => c.additional).map(c => c.additional.ref), '61.65', '61.1', '61.110', ...LISTS.map(l => l.id)].map(r => r.match(/(61|1552)\.\d+/)[0]);
+    ...CATEGORIES.filter(c => c.additional).map(c => c.additional.ref), '61.65', '61.1', '61.110', ...LISTS.filter(l => !l.ref).map(l => l.id)].map(r => r.match(/(61|1552)\.\d+/)[0]);
   for (const section of cited) assert.ok(watched.includes(section), section);
   const part61 = SOURCES.find(s => s.id === 'part61');
   assert.ok(part61.version.endsWith(CHECKED.part61));
@@ -587,8 +587,8 @@ test('flight review: gliders and helicopters have their own conditions', () => {
 
 const codesIn = id => listItems(findList(id)).map(i => itemCode(findList(id), i));
 
-test('training checklist: the six lists, in the order of the training', () => {
-  assert.deepEqual(LISTS.map(l => l.id), ['61.103', '61.105', '61.87', '61.93', '61.107', '61.109']);
+test('training checklist: the lists, in the order of the training', () => {
+  assert.deepEqual(LISTS.map(l => l.id), ['61.103', '61.105', '61.87', '61.93', '61.107', '61.109', 'acs']);
   assert.equal(codesIn('61.105').length, 13);
   assert.equal(codesIn('61.107').length, 12);
   assert.equal(codesIn('61.87').filter(c => c.startsWith('61.87(d)')).length, 15);
@@ -682,4 +682,29 @@ test('endorsements: the date in front, and the day it expires at the end', () =>
     assert.match(datedText(id), /^On \[signed on\] I (certify that|have reviewed) /, id);
     assert.equal(datedText(id), `On [signed on] ${e.text}`, id);
   }
+});
+
+const acsText = new URL('../local/acs6c.txt', import.meta.url);
+test('training checklist: the ACS list has every task for single-engine land, as the ACS names it', { skip: !existsSync(acsText) }, () => {
+  const expected = [];
+  let area;
+  for (const line of readFileSync(acsText, 'utf8').split(/\r?\n/)) {
+    if (/^\s*Appendix/.test(line) && expected.length) break;
+    // The table of contents: the titles in the text itself have typing errors in this reprint.
+    const heading = line.match(/^\s*Area of Operation ([IVX]+)\./);
+    if (heading && area && heading[1] === 'I') break;
+    if (heading) [, area] = heading;
+    const task = line.match(/^\s+Task ([A-Z])\. (.*?)\s*\.{3}/);
+    if (!task) continue;
+    const classes = task[2].match(/\((A[SM]E[SL].*?)\)/)?.[1];
+    if (area === 'X' || /Seaplane/.test(task[2]) || (classes && !classes.includes('ASEL'))) continue;
+    expected.push([`PA.${area}.${task[1]}`, task[2].replace(/\s*\((A[SM]E[SL].*?)\)/, '').trim().toLowerCase()]);
+  }
+  const list = listItems(findList('acs'));
+  // I.I, only for seaplanes, runs over two lines in the table of contents.
+  assert.deepEqual(list.map(i => [i.code, i.text.toLowerCase()]), expected.filter(([code]) => code !== 'PA.I.I'));
+  assert.equal(list.length, 45);
+  // Every task that the lesson page uses is in the list.
+  const codes = list.map(i => i.code);
+  for (const code of Object.keys(ACS)) assert.ok(codes.includes(code.split('.').slice(0, 3).join('.')), code);
 });

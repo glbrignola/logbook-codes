@@ -17,7 +17,7 @@ with sync_playwright() as p:
     print('buttons',g.locator('#nav button:visible').all_inner_texts(),'| fits',fits());g.locator('#nav-requirements').click();shot('q0')
     print('lists',g.locator('#requirements-view .option').count(),'| fits',fits())
     wide=[]
-    for i in ('61.103','61.105','61.87','61.93','61.107','61.109'):
+    for i in ('61.103','61.105','61.87','61.93','61.107','61.109','acs'):
         open_(i)
         if not fits(): wide.append(i)
         shot('q'+i)
