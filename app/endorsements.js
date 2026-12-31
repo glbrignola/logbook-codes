@@ -94,7 +94,7 @@ export const ENDORSEMENTS = {
     valid: 'Only together with a current solo endorsement, and with the endorsement for each flight (A.10).', record: SOLO_RECORD,
   },
   a10: {
-    ac: 'A.10', rule: '61.93(c)(3)', title: 'Solo cross-country, each flight', signedBelow: true,
+    ac: 'A.10', rule: '61.93(c)(3)', title: 'Solo cross-country, each flight',
     text: 'I have reviewed the cross-country planning of [First name, MI, Last name]. I find the planning and preparation to be correct to make the solo flight from [origination airport] to [origination airport] via [route of flight] with landings at [names of the airports] in a [M/M] aircraft on [date]. [List any applicable conditions or limitations.]',
     conditions: ['The cross-country planning is correct for the flight', 'I reviewed the current and forecast weather: the flight can be completed under VFR', 'The student is proficient to make the flight safely', 'The student has the solo cross-country endorsement for this make and model (A.9)', 'The solo endorsement for this make and model is current'],
     valid: 'This flight only.', record: SOLO_RECORD,
@@ -220,12 +220,12 @@ export const findSituation = id => situations.find(s => s.id === id);
 export const textParts = text => text.split(/(\[[^\]]+\])/).filter(Boolean)
   .map(part => (part.startsWith('[') ? { placeholder: part, ...PLACEHOLDERS[part] } : { text: part }));
 
-// The FAA text with the date in front, and at the end the day it expires. The flight review already has its date in the FAA text.
-// The endorsement for one flight has the date of that flight in the text: two dates would confuse, so its own date stands in the
-// signature line, as in the circular (`signedBelow`).
+// The FAA text with the date in front, and at the end the day it expires. The flight review and
+// the endorsement for one flight already have a date in the FAA text; that is their only date.
+export const hasOwnDate = id => ENDORSEMENTS[id].text.includes('[date]');
 export function datedText(id, expires) {
-  const { text, signedBelow } = ENDORSEMENTS[id];
-  if (id === 'a69' || signedBelow) return text;
+  const { text } = ENDORSEMENTS[id];
+  if (hasOwnDate(id)) return text;
   return `On [signed on] ${text}${expires ? ' This endorsement expires on [end date].' : ''}`;
 }
 

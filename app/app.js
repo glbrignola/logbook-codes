@@ -3,7 +3,7 @@ import { VERSION } from './version.js';
 import { lookUp } from './lookup.js';
 import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, trainingsFor } from './programs.js';
 import {
-  ENDORSEMENTS, ENDORSEMENT_GROUPS, ENDORSEMENTS_SOURCE, allConfirmed, conditionsOf, datedText, fieldKey, fieldsOf, findSituation, labelOf, searchEndorsements, textParts,
+  ENDORSEMENTS, ENDORSEMENT_GROUPS, ENDORSEMENTS_SOURCE, allConfirmed, conditionsOf, datedText, fieldKey, fieldsOf, findSituation, hasOwnDate, labelOf, searchEndorsements, textParts,
 } from './endorsements.js';
 import { CHECK_ITEMS, STAGES, dateStatus, followConditions, itemOf, lastDay, stillNeeded } from './checklist.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from './additional.js';
@@ -246,21 +246,21 @@ function endorsementCard(id, when) {
       ${when ? `<p class="note">${when}</p>` : ''}
       ${conditionsOf(id, aircraftKinds()).map((text, i) => check('endorseConfirm', `${id}:${i}`, confirmed.includes(`${id}:${i}`), text)).join('')}
       ${ready ? `${fields.map(f => (f.key === 'a69.date' ? reviewInput() : fieldInput(f))).join('')}
-        ${expires ? dateInput(item) : ''}${expires || id === 'a69' ? '' : signInput(id)}
+        ${expires ? dateInput(item) : ''}${expires || hasOwnDate(id) ? '' : signInput(id)}
         <p class="endorsement">${endorsementText(id, datedText(id, ends), dates)}</p>
-        ${e.signedBelow || id === 'a69' ? '' : `<p class="note">Not in the FAA text: the date at the start${ends ? ', and the last sentence' : ''}.</p>`}
+        ${hasOwnDate(id) ? '' : `<p class="note">Not in the FAA text: the date at the start${ends ? ', and the last sentence' : ''}.</p>`}
         ${e.missing ? `<p class="note draft"><b>Check:</b> ${e.missing.what} You can add:</p><p class="endorsement">${endorsementText(id, e.missing.add)}</p>` : ''}
-        ${signLine(e.signedBelow, date)}`
+        ${signLine()}`
     : '<p class="note">Confirm each condition to see the text.</p>'}
       ${e.valid ? `<p class="note"><b>Valid:</b> ${e.valid}</p>` : ''}
       ${e.record ? `<p class="note"><b>Your own record:</b> ${e.record}</p>` : ''}
     </section>`;
 }
 
-// The circular also has the date in this line. Here it is in the text, except where the text has the date of the flight.
-function signLine(dated, date) {
+// The circular also has the date in this line. Here it is in the text.
+function signLine() {
   const { expires } = state.endorse;
-  return `<p class="endorsement signature">/s/ ${dated ? `<span class="${date ? 'filled' : 'blank'}">${date ? showDate(date) : 'date'}</span> ` : ''}<span class="blank">instructor signature</span> <span class="blank">certificate number</span>CFI ${expires ? 'Exp.' : 'RE'} <span class="blank">${expires ? 'expiration date' : 'recent experience end date'}</span></p>`;
+  return `<p class="endorsement signature">/s/ <span class="blank">instructor signature</span> <span class="blank">certificate number</span>CFI ${expires ? 'Exp.' : 'RE'} <span class="blank">${expires ? 'expiration date' : 'recent experience end date'}</span></p>`;
 }
 
 function signInput(id) {

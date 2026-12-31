@@ -139,9 +139,9 @@ Update button when they differ.
     user decided to put it in the text: "On 31 Dec 2026 I certify that ...", and at the end "This endorsement expires on ..."
     (A.5, A.6, A.7, A.12, A.13), so not in the signature line. `datedText` adds this; `text` stays the FAA text word for word,
     and a line below says what is not from the FAA. The flight review has only the date of the review, from the FAA text.
-    Exception: A.10 (each solo cross-country flight) already has the date of the flight in the FAA text, so it does not start
-    with a date; its own date stands in the signature line, as in the circular (`signedBelow`). The date of the flight is
-    chosen in a date field and may be in the future.
+    Exception: A.10 (each solo cross-country flight) has the date of the flight in the FAA text. That is also the date of the
+    endorsement (decided by the user), so there is no other date field, no date at the start and none in the signature line
+    (`hasOwnDate`). It is chosen in a date field and may be in the future.
 30. The endorsements that expire (A.1, A.5, A.6, A.7, A.12, A.13; `expires` in `CHECK_ITEMS`) show with that date until when
     they are valid; the checklist shares it. For solo and the practical test the regulation counts from the training. No
     separate training date, decided by the user: the endorsement is given on the day the training is complete.

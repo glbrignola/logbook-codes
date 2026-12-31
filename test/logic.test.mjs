@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { buildResult, mainGroups, searchActivities } from '../app/logic.js';
 import { CATEGORIES, DEFAULT_PROGRAM, changeProgram, isBuilt, readProgram, trainingsFor } from '../app/programs.js';
-import { ENDORSEMENTS, ENDORSEMENT_GROUPS, allConfirmed, conditionsOf, datedText, fieldsOf, searchEndorsements, textParts } from '../app/endorsements.js';
+import { ENDORSEMENTS, ENDORSEMENT_GROUPS, allConfirmed, conditionsOf, datedText, fieldsOf, hasOwnDate, searchEndorsements, textParts } from '../app/endorsements.js';
 import { CHECK_ITEMS, STAGES, dateStatus, followConditions, isCertified, itemOf, lastDay, stillNeeded } from '../app/checklist.js';
 import { SOURCES, handCheckDue, questionsFor, readChanges, showDate } from '../app/sources.js';
 import { TRAININGS, findTraining, reviewLastDay, trainingItems, trainingLines, trainingMissing } from '../app/additional.js';
@@ -677,9 +677,9 @@ test('every endorsement that expires asks for a date', () => {
 test('endorsements: the date in front, and the day it expires at the end', () => {
   assert.equal(datedText('a7', true), 'On [signed on] I certify that [First name, MI, Last name] has received the required training to qualify for solo flying. I have determined that they meet the applicable requirements of 14 CFR § 61.87(p) and are proficient to make solo flights in [M/M]. This endorsement expires on [end date].');
   assert.equal(datedText('a69'), ENDORSEMENTS.a69.text);
-  // This one has the date of the flight; its own date stands in the signature line.
+  // The date of the flight is also the date of this endorsement.
   assert.equal(datedText('a10'), ENDORSEMENTS.a10.text);
-  assert.deepEqual(Object.keys(ENDORSEMENTS).filter(id => ENDORSEMENTS[id].signedBelow), ['a10']);
+  assert.deepEqual(Object.keys(ENDORSEMENTS).filter(hasOwnDate), ['a10', 'a69']);
   for (const [id, e] of Object.entries(ENDORSEMENTS)) {
     if (id === 'a69' || id === 'a10') continue;
     // "On 30 Dec 2026 I certify that" or "I have reviewed".
