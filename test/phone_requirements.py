@@ -62,7 +62,7 @@ with sync_playwright() as p:
         for card in g.locator('#endorse-view [id^=text-]').all():
             field=card.locator('[type=date]')
             text=card.locator('.endorsement').first;before=text.inner_text();field.fill(d);after=text.inner_text();seen+=1;texts[card.get_attribute('id')]=after
-            if after==before or d[:4] not in after or field.count()!=1 or '20' in card.locator('.signature').inner_text(): bad.append(name)
+            if after==before or d[:4] not in after or field.count()!=1 or '20' in card.locator('.signature').inner_text() or 'instructor signature' not in card.locator('.signature').inner_text(): bad.append(name)
         narrow=narrow and fits()
         if name=='First solo': shot('s1')
         if 'Class B' in name: shot('s2')

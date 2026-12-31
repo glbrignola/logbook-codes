@@ -253,7 +253,7 @@ function endorsementCard(id, when) {
 // The circular also has the date in this line. Here it is in the text.
 function signLine() {
   const { expires } = state.endorse;
-  return `<p class="endorsement signature">/s/ <span class="blank">your signature</span> <span class="blank">certificate number</span>CFI ${expires ? 'Exp.' : 'RE'} <span class="blank">${expires ? 'expiration date' : 'recent experience end date'}</span></p>`;
+  return `<p class="endorsement signature">/s/ <span class="blank">instructor signature</span> <span class="blank">certificate number</span>CFI ${expires ? 'Exp.' : 'RE'} <span class="blank">${expires ? 'expiration date' : 'recent experience end date'}</span></p>`;
 }
 
 function signInput(id) {
