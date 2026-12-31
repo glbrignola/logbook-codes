@@ -241,7 +241,7 @@ function endorsementCard(id, when) {
       ${ready ? `${fields.map(f => (f.key === 'a69.date' ? reviewInput() : fieldInput(f))).join('')}
         ${expires ? dateInput(item) : ''}${expires || id === 'a69' ? '' : signInput(id)}
         <p class="endorsement">${endorsementText(id, datedText(id, ends), dates)}</p>
-        ${id === 'a69' ? '' : `<p class="note">Not in the FAA text: the date after the name${ends ? ', and the last sentence' : ''}.</p>`}
+        ${id === 'a69' ? '' : `<p class="note">Not in the FAA text: the date at the start${ends ? ', and the last sentence' : ''}.</p>`}
         ${e.missing ? `<p class="note draft"><b>Check:</b> ${e.missing.what} You can add:</p><p class="endorsement">${endorsementText(id, e.missing.add)}</p>` : ''}
         ${signLine()}`
     : '<p class="note">Confirm each condition to see the text.</p>'}

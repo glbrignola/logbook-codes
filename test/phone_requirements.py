@@ -69,7 +69,7 @@ with sync_playwright() as p:
         bar('Clear')
         if g.locator('#endorse-view .signature').count(): bad.append('clear '+name)
         bar('Back')
-    print('dated',seen,'endorsements in',len(names),'situations | wrong',bad,'| fits',narrow);[print(k,texts[k].replace('\n',' ').encode('ascii','replace').decode()) for k in ('text-a7','text-a5','text-a10','text-a73','text-a1','text-a12')]
+    print('dated',seen,'endorsements in',len(names),'situations | wrong',bad,'| fits',narrow);[print(k,texts[k].replace('\n',' ').encode('ascii','replace').decode()[:75]) for k in texts]
     for name,ids in (('Next 90 days','a7'),('Solo at night','a5'),('Practical test','a1')):
         g.locator('#endorse-view .chip[data-do=endorse]',has_text=name).first.click()
         for k in range(g.locator(f'[data-id^="{ids}:"]').count()): g.locator(f'[data-id="{ids}:{k}"]').click()

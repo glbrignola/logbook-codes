@@ -134,7 +134,7 @@ Update button when they differ.
     hand. Clear empties both. Additional training is not linked, and
     neither are the lesson ticks: a lesson is not the whole training.
 29. Every endorsement has one date, "Date of the endorsement", asked when its conditions are confirmed and never saved. The
-    user decided to put it in the text: "on 31 Dec 2026" after the name, and at the end "This endorsement expires on ..."
+    user decided to put it in the text: "On 31 Dec 2026 I certify that ...", and at the end "This endorsement expires on ..."
     (A.5, A.6, A.7, A.12, A.13), so not in the signature line. `datedText` adds this; `text` stays the FAA text word for word,
     and a line below says what is not from the FAA. The flight review has only the date of the review, from the FAA text.
 30. The endorsements that expire (A.1, A.5, A.6, A.7, A.12, A.13; `expires` in `CHECK_ITEMS`) show with that date until when

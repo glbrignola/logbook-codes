@@ -220,14 +220,11 @@ export const findSituation = id => situations.find(s => s.id === id);
 export const textParts = text => text.split(/(\[[^\]]+\])/).filter(Boolean)
   .map(part => (part.startsWith('[') ? { placeholder: part, ...PLACEHOLDERS[part] } : { text: part }));
 
-// The FAA text with the date after the student's name, or after the certificate number that follows it, and at the end the day
-// it expires. The flight review already has its date in the FAA text.
+// The FAA text with the date in front, and at the end the day it expires. The flight review already has its date in the FAA text.
 export function datedText(id, expires) {
   const { text } = ENDORSEMENTS[id];
   if (id === 'a69') return text;
-  const dated = text.replace(/\[First name, MI, Last name\](, \[grade of pilot certificate\], \[certificate number\])?(,?)(.)/,
-    (_, more = '', comma, next) => `[First name, MI, Last name]${more}${next === '.' ? ' on [signed on].' : `, on [signed on],${next}`}`);
-  return expires ? `${dated} This endorsement expires on [end date].` : dated;
+  return `On [signed on] ${text}${expires ? ' This endorsement expires on [end date].' : ''}`;
 }
 
 // The aircraft is the same for every endorsement; the other fields belong to one endorsement.

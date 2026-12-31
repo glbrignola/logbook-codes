@@ -673,18 +673,13 @@ test('every endorsement that expires asks for a date', () => {
   assert.deepEqual([...dated].sort(), ['a1', 'a12', 'a13', 'a5', 'a6', 'a7']);
 });
 
-test('endorsements: the date after the name, and the day it expires at the end', () => {
-  const name = '[First name, MI, Last name]';
-  assert.equal(datedText('a7', true), `I certify that ${name}, on [signed on], has received the required training to qualify for solo flying. I have determined that they meet the applicable requirements of 14 CFR § 61.87(p) and are proficient to make solo flights in [M/M]. This endorsement expires on [end date].`);
-  assert.ok(datedText('a72').startsWith(`I certify that ${name}, [grade of pilot certificate], [certificate number], on [signed on], has received`));
-  assert.ok(datedText('a10').startsWith(`I have reviewed the cross-country planning of ${name} on [signed on]. I find`));
+test('endorsements: the date in front, and the day it expires at the end', () => {
+  assert.equal(datedText('a7', true), 'On [signed on] I certify that [First name, MI, Last name] has received the required training to qualify for solo flying. I have determined that they meet the applicable requirements of 14 CFR § 61.87(p) and are proficient to make solo flights in [M/M]. This endorsement expires on [end date].');
   assert.equal(datedText('a69'), ENDORSEMENTS.a69.text);
-  // Without what the app adds, every text is still the FAA text.
   for (const [id, e] of Object.entries(ENDORSEMENTS)) {
     if (id === 'a69') continue;
-    const text = datedText(id, true);
-    assert.equal(text.split('[signed on]').length, 2, id);
-    const plain = text.replace(' This endorsement expires on [end date].', '').replace(/, on \[signed on\],| on \[signed on\](?=\.)/, '');
-    assert.equal(plain, e.text.replace('[certificate number],', '[certificate number]'), id);
+    // "On 30 Dec 2026 I certify that" or "I have reviewed".
+    assert.match(datedText(id), /^On \[signed on\] I (certify that|have reviewed) /, id);
+    assert.equal(datedText(id), `On [signed on] ${e.text}`, id);
   }
 });
