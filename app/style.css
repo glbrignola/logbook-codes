@@ -1,12 +1,12 @@
 :root {
   color-scheme: light dark;
   --bg: #f2f5f8; --card: #ffffff; --text: #16202b; --soft: #54616f; --line: #d3dbe3;
-  --brand: #12355b; --on-brand: #ffffff; --accent: #0b63b5; --warn: #b45f06; --danger: #b3261e;
+  --brand: #12355b; --on-brand: #ffffff; --accent: #0b63b5; --warn: #b45f06; --danger: #b3261e; --ok: #1b7a3d;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0f161d; --card: #1a242e; --text: #eef3f7; --soft: #a5b3c0; --line: #35434f;
-    --brand: #0c2744; --on-brand: #ffffff; --accent: #7dbcf5; --warn: #f0a548; --danger: #ff9a90;
+    --brand: #0c2744; --on-brand: #ffffff; --accent: #7dbcf5; --warn: #f0a548; --danger: #ff9a90; --ok: #6fd394;
   }
 }
 * { box-sizing: border-box; }
@@ -90,6 +90,15 @@ footer > * { max-width: 608px; margin-inline: auto; display: block; }
 .option[aria-pressed=true] b::before { content: "\2713  "; }
 .option i { display: block; font-size: 13px; font-style: normal; font-weight: 600; color: var(--warn); }
 .option[aria-pressed=true] i { color: #ffd479; }
+/* The lists of the Training checklist: a green check mark when complete, an open orange circle when not. */
+.state { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-left: 5px solid var(--warn); }
+.state small span { font-weight: 700; color: var(--warn); white-space: nowrap; }
+.state::after { content: ''; flex: none; width: 26px; height: 26px; border: 3px solid var(--warn); border-radius: 50%; }
+.state.complete { border-left-color: var(--ok); }
+.state.complete small span { color: var(--ok); }
+.state.complete::after { content: '\2713'; border-color: var(--ok); background: var(--ok); color: var(--card); font-size: 16px; font-weight: 700; line-height: 20px; text-align: center; }
+.card.complete { border: 2px solid var(--ok); }
+.card.complete h2 { color: var(--ok); }
 .chosen { font-size: 14px; margin-block: 0 8px; }
 .endorsement { font: 600 19px/1.6 system-ui, sans-serif; margin: 12px 0; overflow-wrap: anywhere; }
 .blank { border-bottom: 2px solid currentColor; padding: 0 6px; color: var(--soft); font-size: 14px; font-weight: 400; }

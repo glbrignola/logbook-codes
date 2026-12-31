@@ -128,6 +128,7 @@ Update button when they differ.
     ticks what is in the logbook and sees what is missing. Nothing is saved, not even on the device; a record per student is
     a later option, together with a login. 61.109 asks for the hours and shows what is left. 61.103(g) follows from the
     61.109 list, and repeated flights within 50 NM replace the endorsement for each flight. It never says a student is ready.
+    The overview says "x of y completed": a green check mark when complete, an open orange circle when not.
 28. An item that is in both checklists is one box (`same` in `requirements.js`, stored in `seen`): ticked or cleared in one
     place, it changes everywhere. Its Open button goes to that endorsement, and Back returns to the same place. The
     link with the conditions of an endorsement goes one way (decided by the user): a box means "found in the logbook" and

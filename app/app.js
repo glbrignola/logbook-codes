@@ -383,7 +383,7 @@ const leftText = (l, i) => {
 };
 const summaryText = l => {
   const missing = missingIn(l, foundNow(), typedHours);
-  return missing.length ? `<h2>Still missing: ${missing.length}</h2><p>${missing.map(i => (i.key ? i.text : `<span class="whole">${i.code.replace('PA.', '')}</span>`)).join(' · ')}</p>` : '<h2>Everything found</h2>';
+  return missing.length ? `<h2>Still missing: ${missing.length}</h2><p>${missing.map(i => (i.key ? i.text : `<span class="whole">${i.code.replace('PA.', '')}</span>`)).join(' · ')}</p>` : '<h2>Everything completed</h2>';
 };
 
 // The knowledge, risk management and skills of an ACS task. A point with a letter belongs to the one above it.
@@ -400,7 +400,8 @@ function renderRequirements() {
       <p class="note">Take the student's logbook, choose a list, and tick what you find. The app shows what is missing.</p>
       <div class="options rows">${LISTS.map(x => {
     const missing = missingIn(x, foundNow(), typedHours).length;
-    return `<button type="button" class="option" data-do="list" data-id="${x.id}"><span><b>${x.title}</b><small>${listRef(x)} · ${missing ? `${listItems(x).length - missing} of ${listItems(x).length} found` : 'everything found'}</small></span></button>`;
+    const all = listItems(x).length;
+    return `<button type="button" class="option state ${missing ? 'open' : 'complete'}" data-do="list" data-id="${x.id}"><span><b>${x.title}</b><small>${listRef(x)} · <span>${all - missing} of ${all} completed</span></small></span></button>`;
   }).join('')}</div>
       <p class="note">Nothing in these lists is saved: they are gone when the app closes.</p>`;
     return;
@@ -429,7 +430,7 @@ function renderRequirements() {
   const card = (g, note = '') => `<section class="card"><h2>${g.title}</h2>${note}${g.items.map(row).join('')}</section>`;
   const missing = missingIn(l, foundNow(), typedHours).length;
   $('requirements-view').innerHTML = `<h2>${l.title}</h2><p class="note"><b>${listRef(l)}</b> · ${l.help}</p>
-    <section class="card summary ${missing ? 'attention' : ''}" id="found" role="status">${summaryText(l)}</section>
+    <section class="card summary ${missing ? 'attention' : 'complete'}" id="found" role="status">${summaryText(l)}</section>
     ${l.groups.map(g => card(g)).join('')}
     ${l.optional ? card(l.optional, '<p class="note">Not counted above.</p>') : ''}
     ${l.also ? `<section class="card"><h2>Good to know</h2><ul>${l.also.map(x => `<li>${x}</li>`).join('')}</ul></section>` : ''}
@@ -761,7 +762,9 @@ $('requirements-view').addEventListener('input', e => {
   const l = findList(openList);
   document.querySelector(`[data-left="${key}"]`).textContent = leftText(l, listItems(l).find(i => itemKey(l, i) === key));
   $('found').innerHTML = summaryText(l);
-  $('found').classList.toggle('attention', missingIn(l, foundNow(), typedHours).length > 0);
+  const open = missingIn(l, foundNow(), typedHours).length > 0;
+  $('found').classList.toggle('attention', open);
+  $('found').classList.toggle('complete', !open);
 });
 
 $('endorse-view').addEventListener('change', e => {
